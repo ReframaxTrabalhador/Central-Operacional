@@ -2236,6 +2236,12 @@ details.ajuda .aj-corpo b{color:var(--text-1);}
         <button class="btn btn-ghost" style="margin-bottom:10px;" onclick="goScreen('admin-aprovacoes')">Aprovações pendentes</button>
         <button class="btn btn-ghost" style="margin-bottom:10px;" onclick="goScreen('admin-upload')">Atualizar efetivo (planilha)</button>
         <button class="btn btn-ghost" style="margin-bottom:10px;" onclick="goScreen('admin-equipes')">Gerenciar equipes</button>
+        <button class="btn btn-ghost" style="margin-bottom:6px;" onclick="abrirDiagnosticoBase()">🔎 Diagnóstico da base</button>
+        <div style="font-size:11px; color:var(--text-2); margin-bottom:10px;">
+          Confere a integridade do cadastro: equipes órfãs, pessoas apontando para equipe
+          que não existe, grafias divergentes, férias inconsistentes e quem está fora da
+          chamada e por quê. Só lê — não altera nada.
+        </div>
       </div>
 
       <div class="section-title">Sessão</div>
@@ -2702,6 +2708,7 @@ details.ajuda .aj-corpo b{color:var(--text-1);}
           <button class="btn btn-primary btn-sm" style="flex:1;" onclick="salvarContrato()">Salvar contrato</button>
           <button class="btn btn-ghost btn-sm" style="flex:0 0 auto;" onclick="limparFormContrato()">Limpar</button>
         </div>
+        <div id="ctrlContratoFaltando" style="margin-top:12px;"></div>
         <div id="ctrlContratosLista" style="margin-top:14px;"></div>
       </div>
 
@@ -2727,9 +2734,14 @@ details.ajuda .aj-corpo b{color:var(--text-1);}
           </div>
           <div class="field"><label>Nome da equipe</label><input type="text" id="ctrlEqNome" placeholder="Ex.: PU - CABECEIRA"></div>
           <div id="ctrlEqNomeAviso" style="display:none; font-size:11px; color:var(--text-2); margin:-6px 0 10px;">
-            O nome é a chave do cadastro (é por ele que colaboradores, escalas e equipes filhas
-            apontam para cá), por isso não é editável aqui. Para renomear, crie a equipe nova e
-            mova as pessoas para ela.
+            O nome é a chave do cadastro — colaboradores, escalas e equipes filhas apontam para
+            cá por ele. Por isso ele não muda junto com os outros campos: use
+            <b>Renomear equipe</b>, que arrasta tudo junto numa operação só.
+          </div>
+          <div id="ctrlEqRenomearBox" style="display:none; margin:-4px 0 12px;">
+            <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="abrirRenomearEquipe()">
+              ✏️ Renomear equipe
+            </button>
           </div>
           <div class="field"><label>Equipe pai (macro) — opcional</label>
             <select id="ctrlEqPai"><option value="">Nenhuma (equipe de primeiro nível)</option></select>
@@ -3022,9 +3034,23 @@ details.ajuda .aj-corpo b{color:var(--text-1);}
         <select id="rhStatusSel" onchange="onChangeRhStatus()">
           <option value="ATIVO">ATIVO</option>
           <option value="FÉRIAS">FÉRIAS</option>
-          <option value="AFASTADO">AFASTADO</option>
+          <option value="AFASTADO">AFASTADO (atestado, curta duração)</option>
+          <option value="INSS">INSS (afastamento previdenciário)</option>
+          <option value="TRANSFERIDO">TRANSFERIDO para outro contrato</option>
           <option value="DEMITIDO">DEMITIDO</option>
         </select>
+        <div id="rhStatusAvisoInativo" class="remanejar-hint"
+             style="display:none; margin:8px 0 0; font-size:11.5px;">
+          Este status tira a pessoa do efetivo: ela sai da equipe, deixa de ser cobrada
+          na chamada e passa a aparecer no nó <b>INATIVOS</b> da árvore. O histórico de
+          chamadas dela continua intacto.
+        </div>
+        <div id="rhStatusTransferWrap" class="field" style="display:none; margin-top:10px;">
+          <label>Contrato de destino</label>
+          <input type="text" id="rhStatusContratoDestino" list="rhContratosDatalist"
+                 placeholder="Para qual contrato foi transferido">
+          <datalist id="rhContratosDatalist"></datalist>
+        </div>
       </div>
       <div class="field"><label>Data do evento (Data Status)</label><input type="date" id="rhStatusData"></div>
       <div id="rhStatusFeriasWrap" style="display:none;">
@@ -3744,7 +3770,7 @@ async function concluirResetSenha(){
     // falhar por algum motivo, o login sabe onde procurar e se recupera sozinho.
     try{
       await setDoc(doc(db,'resets', mat), { emailPretendido: novoEmail, seqPretendida: novaSeq }, {merge:true});
-    }catch(_){}
+    }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
 
     // Cria a credencial nova — isso já autentica o colaborador.
     await createUserWithEmailAndPassword(auth, novoEmail, s1);
@@ -3772,7 +3798,7 @@ async function concluirResetSenha(){
         concluidoEm: new Date().toISOString(),
         emailAtivo: novoEmail
       }, {merge:true});
-    }catch(_){}
+    }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
 
     resetLiberadoAtual = null;
     document.getElementById('resetSenha1').value = '';
@@ -4063,6 +4089,62 @@ async function recarregarBase(){
 }
 window.recarregarBase = recarregarBase;
 
+// ===================================================================
+// RECARGA SELETIVA
+// -------------------------------------------------------------------
+// carregarBaseInicial() relê TUDO: equipes, colaboradores, escalas e a
+// consulta de líderes — cerca de 360 leituras de documento por chamada. Ela
+// era chamada depois de praticamente toda gravação, e com isso uma tarde de
+// trabalho administrativo consumia dezenas de milhares de leituras da cota.
+//
+// recarregar('colaboradores') relê só o que a ação tocou. É o mesmo princípio
+// do cache por mês do mapa de frequência: não reler o que não mudou.
+//
+// Quem é líder continua passando pelo caminho completo quando colaboradores
+// mudam, porque o recorte dele depende das equipes que ele lidera — essa
+// correlação é feita dentro de carregarBaseInicial() e não vale repetir aqui.
+async function recarregar(...quais){
+  const alvo = new Set(quais.length ? quais : ['colaboradores']);
+  // Líder: o escopo dele depende do cruzamento equipes x colaboradores.
+  if(session && session.role === 'lider' && (alvo.has('colaboradores') || alvo.has('equipes'))){
+    return carregarBaseInicial();
+  }
+  try{
+    if(alvo.has('equipes')){
+      const eqs = await getDocs(collection(db,'equipes'));
+      equipesCache = eqs.docs.map(d=>({id:d.id, ...d.data()}));
+    }
+    if(alvo.has('colaboradores')){
+      const qs = await getDocs(collection(db,'colaboradores'));
+      colaboradoresCache = qs.docs.map(d=>d.data());
+      lideresCache = colaboradoresCache.filter(c =>
+        ['LÍDER','LIDER'].includes(String(c.grupo || '').trim().toUpperCase()));
+      atualizarEquipeDaSessao();
+    }
+    if(alvo.has('escalas')){
+      const esc = await getDocs(collection(db,'escalas'));
+      escalasCache = esc.docs.map(d=>({id:d.id, ...d.data()}));
+    }
+    if(alvo.has('contratos')){
+      const ct = await getDocs(collection(db,'contratos'));
+      contratosCache = ct.docs.map(d=>({id:d.id, ...d.data()}));
+      _contratosLidos = true;
+    }
+    if(alvo.has('usuarios')){
+      const lus = await getDocs(query(collection(db,'usuarios'),
+        where('role','==','lider'), where('statusConta','==','aprovado')));
+      lideresUsuariosCache = lus.docs.map(d=>d.data());
+    }
+    // A árvore do efetivo vive em escopo próprio: só ela precisa ser avisada.
+    if(alvo.has('colaboradores')) efetivoSyncFirebase();
+    rerenderScreenAtiva();
+  }catch(e){
+    console.warn('Recarga seletiva falhou, caindo para a completa:', e && e.message);
+    await carregarBaseInicial();
+  }
+}
+window.recarregar = recarregar;
+
 let _manutencaoFeita = false;
 async function _rodarManutencaoUnicaVez(){
   if(_manutencaoFeita) return;
@@ -4074,8 +4156,25 @@ async function _rodarManutencaoUnicaVez(){
     if(typeof normalizarStatusFeriasVencidas==='function'){
       const n = await normalizarStatusFeriasVencidas();
       if(n){
-        if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+        await recarregar('equipes', 'colaboradores');
         toast(`${n} colaborador(es) voltaram de férias e foram reativados.`, 'ok');
+      }
+    }
+    // Inativo que ainda está preso numa equipe sai dela (uma vez só).
+    if(typeof soltarInativosDasEquipes==='function'){
+      const q = await soltarInativosDasEquipes();
+      if(q){
+        await recarregar('colaboradores');
+        toast(`${q} colaborador(es) inativos foram retirados das equipes.`, 'ok');
+      }
+    }
+    // Rótulo FÉRIAS sem período: volta para ATIVO, senão a pessoa é cobrada
+    // na chamada todo dia sem que ninguém entenda por quê.
+    if(typeof corrigirFeriasSemPeriodo==='function'){
+      const q = await corrigirFeriasSemPeriodo();
+      if(q){
+        await recarregar('colaboradores');
+        toast(`${q} colaborador(es) estavam com FÉRIAS sem período e voltaram para ATIVO.`, 'ok');
       }
     }
     // E quem começou férias hoje passa a constar como FÉRIAS.
@@ -4114,8 +4213,19 @@ function efetivoSyncFirebase(){
       const mat = up(c.matricula);
       const rico = porMat.get(mat) || {};
       // topo da árvore = CONTRATO (campo `contrato`; `cc` é alias)
-      const contrato = up(c.contrato) || up(c.cc) || rico.contrato || rico.cc || '(sem contrato)';
-      const equipe   = up(c.equipe) || rico.equipe || '(sem equipe)';
+      let contrato = up(c.contrato) || up(c.cc) || rico.contrato || rico.cc || '(sem contrato)';
+      let equipe   = up(c.equipe) || rico.equipe || '';
+      // Inativo não pertence mais a equipe nenhuma: vai para o nó INATIVOS,
+      // agrupado pelo motivo. O cadastro no banco não muda — isto é só a
+      // forma de mostrar na árvore.
+      if(ehInativo(c)){
+        contrato = EQ_INATIVOS;
+        equipe   = MOTIVO_INATIVO[normStatus(c.status)] || 'INATIVOS';
+      } else if(!equipe){
+        // Ativo sem equipe não some mais da árvore: ganha um nó próprio,
+        // dentro do contrato dele, para dar para achar e alocar.
+        equipe = EQ_SEM_EQUIPE;
+      }
       return {
         matricula: mat,
         nome: up(c.nome) || rico.nome || '',
@@ -4142,6 +4252,9 @@ function efetivoSyncFirebase(){
         // para exibir exatamente os mesmos campos da planilha de efetivo.
         status: up(c.status) || '',
         dataStatus: up(c.dataStatus) || '',
+        inativo: ehInativo(c),          // a árvore usa isto para não somar no efetivo
+        contratoOrigem: up(c.contrato) || up(c.cc) || '',   // de onde a pessoa veio
+        equipeOrigem: up(c.equipe) || '',
         // Necessário para a árvore saber quem é o líder DESIGNADO da equipe.
         liderMatricula: up(c.liderMatricula) || '',
         feriasInicio: up(c.feriasInicio) || '',
@@ -4162,7 +4275,7 @@ function rerenderScreenAtiva(){
   else if(id==='screen-home') renderHomeList();
   else if(id==='screen-admin-home'){ renderAdminHome(); if(abaEquipesAtiva==='remanejar'){ if(remanejarModo==='clique'){ popularSelectsRemanejarClique(); renderRemanejarClique(); } else { renderAdminRemanejar(); } } else if(abaEquipesAtiva==='chamada'){ renderAdminChamadaObrig(); } else if(abaEquipesAtiva==='lider'){ renderAdminLider(); } }
   else if(id==='screen-admin-team' && currentAdminTeamLider) renderAdminTeamDetail(document.getElementById('adminTeamData').value);
-  else if(id==='screen-admin-dashboard') { const el=document.getElementById('dashEfetivo'); if(el) el.textContent = colaboradoresCache.length; const rem=document.getElementById('dashRemanejados'); if(rem) rem.textContent = colaboradoresCache.filter(c=>c.alocacaoTipo && c.alocacaoTipo!=='permanente').length; }
+  else if(id==='screen-admin-dashboard') { const el=document.getElementById('dashEfetivo'); if(el) el.textContent = efetivoAtivo().length; const rem=document.getElementById('dashRemanejados'); if(rem) rem.textContent = efetivoAtivo().filter(c=>c.alocacaoTipo && c.alocacaoTipo!=='permanente').length; }
   else if(id==='screen-admin-equipes') renderAdminEquipes();
   else if(id==='screen-mao-obra') renderMaoObra();
   else if(id==='screen-rh'){ if(typeof renderRhLancar==='function') renderRhLancar(); }
@@ -4729,7 +4842,7 @@ window.removerDaEquipeExterno = removerDaEquipeExterno;
 async function removerDaEquipe(matricula){
   if(!confirm('Remover este colaborador da sua equipe?')) return;
   try{
-    await updateDoc(doc(db,'colaboradores',matricula), { equipe:null, liderMatricula:null, alocacaoTipo:null });
+    await updateDoc(doc(db,'colaboradores',matricula), { atualizadoEm: serverTimestamp(), equipe:null, liderMatricula:null, alocacaoTipo:null });
     toast('Colaborador removido da equipe.', 'ok');
   } catch(e){ console.error(e); toast('Erro ao remover.', 'err'); }
 }
@@ -4919,10 +5032,10 @@ async function solicitarDemissao(){
   if(session.role==='admin' || session.role==='rh'){
     if(!confirm(`Demitir ${c.nome} agora? O colaborador sairá das listas.`)) return;
     try{
-      await updateDoc(doc(db,'colaboradores', String(c.matricula)), { status:'DEMITIDO', dataStatus: hojeISOLocal() });
+      await updateDoc(doc(db,'colaboradores', String(c.matricula)), { atualizadoEm: serverTimestamp(), status:'DEMITIDO', dataStatus: hojeISOLocal() });
       toast('Colaborador demitido.', 'ok');
       fecharModalStatus();
-      if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+      await recarregar('colaboradores');
     }catch(e){ console.error(e); toast('Erro ao demitir: ' + (e && e.message ? e.message : e), 'err'); }
     return;
   }
@@ -6109,7 +6222,7 @@ async function resolverDuplicatas(idsJson, idPrincipal, desfecho){
         aprovadoPor: session.matricula,
         aprovadoEm: serverTimestamp()
       });
-    }catch(_){}
+    }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
   }
 }
 window.resolverDuplicatas = resolverDuplicatas;
@@ -6122,7 +6235,7 @@ async function aprovarSolicitacaoMaoObra(id, idsJson){
     const s = snap.data();
     if(s.tipoAlocacao === 'demissao'){
       // Demissão aprovada: colaborador sai das listas.
-      await updateDoc(doc(db,'colaboradores',String(s.colaboradorMatricula)), {
+      await updateDoc(doc(db,'colaboradores',String(s.colaboradorMatricula)), { atualizadoEm: serverTimestamp(),
         status: 'DEMITIDO',
         dataStatus: hojeISOLocal()
       });
@@ -6132,10 +6245,10 @@ async function aprovarSolicitacaoMaoObra(id, idsJson){
         tipo:'demissao', colaboradorMatricula:String(s.colaboradorMatricula), colaboradorNome:s.colaboradorNome||'',
         status:'aguardando_rh', origem:'gestor', aprovadoPor:String(session.matricula||''),
         data: hojeISOLocal(), criadoEm: serverTimestamp()
-      }); }catch(_){}
+      }); }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
       toast('Demissão aprovada.', 'ok');
       await resolverDuplicatas(idsJson, id, 'aprovado');
-      if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+      await recarregar('colaboradores');
       return;
     }
     if(s.tipoAlocacao === 'ferias'){
@@ -6155,7 +6268,7 @@ async function aprovarSolicitacaoMaoObra(id, idsJson){
       // hoje. Quem vira o status na data certa é normalizarStatusFerias().
       const matF = String(s.colaboradorMatricula);
       const cF = colaboradoresCache.find(x=>String(x.matricula)===matF) || {};
-      await updateDoc(doc(db,'colaboradores', matF), {
+      await updateDoc(doc(db,'colaboradores', matF), { atualizadoEm: serverTimestamp(),
         feriasInicio: s.feriasInicio || null,
         feriasFim: s.feriasFim || null,
         feriasPendenteInicio: null,
@@ -6180,10 +6293,10 @@ async function aprovarSolicitacaoMaoObra(id, idsJson){
         status:'aguardando_rh', origem:'gestor', aprovadoPor:String(session.matricula||''),
         jaAplicado: true,
         data: hojeISOLocal(), criadoEm: serverTimestamp()
-      }); }catch(_){}
+      }); }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
       toast(`Férias aprovadas e já valendo: sai da chamada em ${fmtDataPtBr(s.feriasInicio)} e volta em ${fmtDataPtBr(retornoAposFimFerias(s.feriasFim||''))}.`, 'ok');
       await resolverDuplicatas(idsJson, id, 'aprovado');
-      if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+      await recarregar('colaboradores');
       return;
     }
     // Aplica o remanejamento PERMANENTE no colaborador (altera a árvore de efetivo e equipes)
@@ -6193,7 +6306,7 @@ async function aprovarSolicitacaoMaoObra(id, idsJson){
       ? 'permanente' : s.tipoAlocacao;
     const updAprov = camposMovimentacao(s.equipeDestino);
     updAprov.alocacaoTipo = alocacaoFinal;
-    await updateDoc(doc(db,'colaboradores',String(s.colaboradorMatricula)), updAprov);
+    await updateDoc(doc(db,'colaboradores',String(s.colaboradorMatricula)), carimbar(updAprov));
     // Histórico auditável.
     try{
       const cA = colaboradoresCache.find(x=>String(x.matricula)===String(s.colaboradorMatricula)) || {};
@@ -6205,7 +6318,7 @@ async function aprovarSolicitacaoMaoObra(id, idsJson){
         porMatricula: String(session.matricula||''), porNome: session.nome || '',
         data: (typeof hojeISOLocal==='function'?hojeISOLocal():new Date().toISOString().slice(0,10)), timestamp: serverTimestamp()
       });
-    }catch(_){}
+    }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
     // Marca solicitação como aprovada
     await updateDoc(ref, {
       status: 'aprovado',
@@ -6214,7 +6327,7 @@ async function aprovarSolicitacaoMaoObra(id, idsJson){
     });
     toast('Inclusão aprovada.', 'ok');
     await resolverDuplicatas(idsJson, id, 'aprovado');
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('colaboradores');
   } catch(e){ console.error(e); toast('Erro ao aprovar.', 'err'); }
 }
 window.aprovarSolicitacaoMaoObra = aprovarSolicitacaoMaoObra;
@@ -6410,7 +6523,7 @@ function atualizarCardsDashboard(regs){
   // e quem já está com ausência justificada (férias/afastado) — esses não são pendência.
   const contaChamada = c => c.equipe && c.equipe.trim()!=='' && equipeFazChamada(c.equipe) && !equipeEmFolgaNaData(c.equipe, dataRef) && statusPermiteChamada(c) && !estaJustificadoNaData(c, dataRef);
   const total = colaboradoresCache.filter(contaChamada).length;
-  const efetivoTotal = colaboradoresCache.length;
+  const efetivoTotal = efetivoAtivo().length;
   const presentes = regs.filter(r=>r.status==='presente').length;
   const faltas = regs.filter(r=>r.status==='falta').length;
   const atestados = regs.filter(r=>r.status==='atestado').length;
@@ -6502,7 +6615,7 @@ function atualizarCardsDashboard(regs){
   // Bloco: equipes SEM obrigação de chamada + equipes de FOLGA hoje (informativo).
   const boxSO = document.getElementById('rankSemObrigacao');
   if(boxSO){
-    const membrosDe = nome => colaboradoresCache.filter(c=>c.equipe===nome && statusPermiteChamada(c)).length;
+    const membrosDe = nome => colaboradoresCache.filter(c=>normEquipe(c.equipe)===normEquipe(nome) && statusPermiteChamada(c)).length;
     const semObrig = equipesCache
       .filter(eq => eq.fazChamada === false)
       .map(eq => ({nome: eq.nome, motivo: 'Sem obrigação', membros: membrosDe(eq.nome)}));
@@ -6605,6 +6718,258 @@ function renderConfig(){
   document.getElementById('cfgAdminTitle').style.display = isAdmin ? 'block' : 'none';
   document.getElementById('cfgAdminBtns').style.display = isAdmin ? 'block' : 'none';
 }
+
+// ===================================================================
+// DIAGNÓSTICO DA BASE
+// -------------------------------------------------------------------
+// Integridade referencial não é coisa que o Firestore garanta: não existe
+// chave estrangeira, então nada impede uma pessoa apontar para equipe que não
+// existe ou uma equipe apontar para um líder que saiu. A conferência tem de
+// ser feita de fora, e por isso ela mora aqui — num botão, dentro do app,
+// em vez de um arquivo separado que alguém precisa lembrar de abrir.
+//
+// O diagnóstico usa os caches JÁ CARREGADOS e as funções de regra DO PRÓPRIO
+// APP (equipeFazChamada, equipeEmFolgaNaData, statusPermiteChamada,
+// estaEmFeriasNaData, ehInativo). Isso é deliberado: um diagnóstico que
+// reimplementa as regras acaba mentindo quando elas mudam.
+// Nada é gravado. É leitura pura.
+// ===================================================================
+function montarDiagnosticoBase(dataRef){
+  const DATA = dataRef || hojeISOLocal();
+  const eqs = equipesCache || [];
+  const cols = colaboradoresCache || [];
+
+  // ---- equipes: cadastro x chamada do dia
+  const porEquipe = new Map();
+  eqs.forEach(e => porEquipe.set(normEquipe(e.nome), { eq:e, pessoas:[] }));
+  const foraDeEquipe = [];
+  cols.forEach(c => {
+    const k = normEquipe(c.equipe);
+    if(!k){ foraDeEquipe.push({ c, motivo: ehInativo(c) ? 'inativo (esperado)' : 'sem equipe' }); return; }
+    const alvo = porEquipe.get(k);
+    if(alvo) alvo.pessoas.push(c);
+    else foraDeEquipe.push({ c, motivo:'equipe inexistente' });
+  });
+
+  const motivoFora = (c, eqNome) => {
+    if(ehInativo(c)) return normStatus(c.status).toLowerCase();
+    if(!equipeFazChamada(eqNome)) return 'equipe sem obrigação de chamada';
+    if(equipeEmFolgaNaData(eqNome, DATA)) return 'equipe de folga na data';
+    if(estaEmFeriasNaData(c, DATA)) return 'de férias na data';
+    if(normStatus(c.status) === 'AFASTADO') return 'afastado';
+    return '';
+  };
+
+  const linhasEq = [], nominal = [];
+  let somaCad = 0, somaCham = 0;
+  [...porEquipe.values()]
+    .sort((a,b)=>String(a.eq.nome||'').localeCompare(String(b.eq.nome||'')))
+    .forEach(({eq, pessoas}) => {
+      const nome = eq.nome;
+      const temLider = !!String(eq.liderMatricula||'').trim();
+      const foraPorEquipe = (eq.fazChamada === false) ? 'marcada sem chamada'
+                          : (!temLider ? 'sem líder designado'
+                          : (equipeEmFolgaNaData(nome, DATA) ? 'de folga na data' : ''));
+      const conta = {};
+      let naChamada = 0;
+      pessoas.forEach(c => {
+        const m = motivoFora(c, nome);
+        if(m){ conta[m] = (conta[m]||0)+1;
+               nominal.push([c.matricula, c.nome, nome, c.status||'—', m]); }
+        else naChamada++;
+      });
+      somaCad += pessoas.length; somaCham += naChamada;
+      const info = (typeof escalaDaEquipe==='function') ? escalaDaEquipe(nome) : null;
+      linhasEq.push({
+        nome, contrato: eq.contrato || eq.cc || '—',
+        cc: eq.codContrato || eq.centroCusto || '—',
+        cadastro: pessoas.length, chamada: naChamada,
+        entra: foraPorEquipe ? foraPorEquipe : 'entra',
+        escala: info ? ((info.escala.nome||info.escala.id||'escala') + (info.letra && info.letra.letra ? ' · letra '+info.letra.letra : '')) : 'administrativo (seg–sex)',
+        porque: Object.keys(conta).length ? Object.entries(conta).map(([k,v])=>`${v} ${k}`).join(' · ') : '—'
+      });
+    });
+
+  // ---- inconsistências
+  const problemas = [];
+  const add = (oque, onde, det, fix) => problemas.push({ oque, onde, det, fix });
+
+  const variantes = new Map();
+  const vej = (txt) => { const k = normEquipe(txt); if(!k) return;
+    if(!variantes.has(k)) variantes.set(k, new Set()); variantes.get(k).add(String(txt)); };
+  cols.forEach(c => vej(c.equipe));
+  eqs.forEach(e => vej(e.nome));
+  [...variantes.entries()].filter(([,v])=>v.size>1).forEach(([k,v]) =>
+    add('Equipe escrita de mais de um jeito', k, [...v].map(x=>`"${x}"`).join(' · '),
+        'O app compara pela forma normalizada, então funciona — mas padronize a grafia.'));
+
+  foraDeEquipe.filter(x=>x.motivo==='equipe inexistente').forEach(x =>
+    add('Pessoa em equipe que não existe', `${x.c.matricula} · ${x.c.nome}`, String(x.c.equipe||''),
+        'Cadastre a equipe ou mova a pessoa: hoje ela não aparece em nenhuma tela por equipe.'));
+
+  const semEq = foraDeEquipe.filter(x=>x.motivo==='sem equipe');
+  if(semEq.length) add('Pessoas ativas sem equipe', `${semEq.length} pessoa(s)`,
+    semEq.slice(0,10).map(x=>x.c.nome).join(' · ') + (semEq.length>10?' …':''),
+    'Elas aparecem no nó SEM EQUIPE da árvore. Aloque pela Revisão de equipes.');
+
+  const vazias = [...porEquipe.values()].filter(x => x.pessoas.filter(c=>!ehInativo(c)).length === 0);
+  if(vazias.length) add('Equipes sem ninguém ativo', `${vazias.length} equipe(s)`,
+    vazias.slice(0,10).map(x=>x.eq.nome).join(' · ') + (vazias.length>10?' …':''),
+    'Podem ser apagadas no Módulo de Controle → Revisão de equipes.');
+
+  const semLider = eqs.filter(e => !String(e.liderMatricula||'').trim());
+  if(semLider.length) add('Equipes sem líder designado', `${semLider.length} equipe(s)`,
+    semLider.map(e=>e.nome).join(' · '),
+    'Enquanto não tiverem líder, não são cobradas na chamada. Designe na Visão Gerencial ou na árvore.');
+
+  const mats = new Set(cols.map(c=>String(c.matricula)));
+  eqs.filter(e => e.liderMatricula && !mats.has(String(e.liderMatricula))).forEach(e =>
+    add('Líder que não está no cadastro', e.nome, String(e.liderMatricula),
+        'A equipe aponta para uma matrícula que não existe em colaboradores.'));
+
+  cols.filter(c => c.feriasInicio && c.feriasFim && String(c.feriasFim) < String(c.feriasInicio))
+    .forEach(c => add('Férias com fim antes do início', `${c.matricula} · ${c.nome}`,
+      `${c.feriasInicio} a ${c.feriasFim}`, 'Corrija na aba Férias do RH.'));
+
+  cols.filter(c => normStatus(c.status)==='FERIAS' && !(c.feriasInicio && c.feriasFim))
+    .forEach(c => add('Status FÉRIAS sem período', `${c.matricula} · ${c.nome}`, String(c.status||''),
+      'Sem data, a pessoa continua sendo cobrada na chamada. Lance o período ou volte para ATIVO.'));
+
+  (escalasCache||[]).forEach(e => (Array.isArray(e.letras)?e.letras:[]).forEach(l => {
+    if(!l.dataInicio && Array.isArray(l.equipes) && l.equipes.length)
+      add('Turma sem data de virada', `${e.nome||e.id} · letra ${l.letra||'?'}`,
+          l.equipes.join(' · '),
+          'Sem a data de virada a escala não cria folga: essas equipes trabalham todo dia para o sistema.');
+    if(!String(l.letra||'').trim() && Array.isArray(l.equipes) && l.equipes.length)
+      add('Turma sem letra', `${e.nome||e.id}`, l.equipes.join(' · '),
+          'Identificação que falta. Não afeta o cálculo da folga, mas atrapalha a leitura.');
+  }));
+
+  // contratos: cadastrados x derivados das equipes
+  const ctMapa = new Map();
+  (contratosCache||[]).forEach(c => ctMapa.set(normEquipe(c.nome), { nome:c.nome, cadastrado:true }));
+  eqs.forEach(e => { const k = normEquipe(e.contrato);
+    if(e.contrato && !ctMapa.has(k)) ctMapa.set(k, { nome:e.contrato, cadastrado:false }); });
+  const derivados = [...ctMapa.values()].filter(c=>!c.cadastrado);
+  if(derivados.length) add('Contratos que existem só pelas equipes', `${derivados.length} contrato(s)`,
+    derivados.map(c=>c.nome).join(' · '),
+    'Ficam sem PO e sem centro de custo padrão. Use "Cadastrar contratos que faltam" no Módulo de Controle.');
+
+  const ativos = efetivoAtivo();
+  return {
+    data: DATA,
+    resumo: {
+      cadastro: cols.length, ativos: ativos.length, inativos: cols.length - ativos.length,
+      equipes: eqs.length, escalas: (escalasCache||[]).length,
+      contratos: (contratosCache||[]).length, contratosNaTela: ctMapa.size,
+      emEquipe: somaCad, naChamada: somaCham
+    },
+    linhasEq, nominal, problemas
+  };
+}
+window.montarDiagnosticoBase = montarDiagnosticoBase;
+
+async function abrirDiagnosticoBase(){
+  if(!session || session.role !== 'admin'){
+    toast('O diagnóstico é restrito ao administrador.', 'err'); return;
+  }
+  // Os contratos só são lidos ao abrir o Módulo de Controle. Sem esta garantia,
+  // o diagnóstico chamado direto das Configurações acharia que NENHUM contrato
+  // está cadastrado e acusaria todos como derivados.
+  if(!(contratosCache||[]).length){
+    try{ await recarregar('contratos'); }
+    catch(e){ console.warn('Contratos indisponíveis para o diagnóstico:', e && e.message); }
+  }
+  let d;
+  try{ d = montarDiagnosticoBase(); }
+  catch(e){ console.error('Diagnóstico:', e); toast('Não consegui montar o diagnóstico: ' + (e.message||e), 'err'); return; }
+
+  const E = v => escHtml(String(v==null?'—':v));
+  const selo = (txt, cor) => `<span class="tag ${cor}">${E(txt)}</span>`;
+  const tab = (cab, linhas, numCols) => linhas.length
+    ? `<table><thead><tr>${cab.map((c,i)=>`<th${numCols&&numCols.includes(i)?' class="n"':''}>${E(c)}</th>`).join('')}</tr></thead>`
+      + `<tbody>${linhas.map(l=>`<tr>${l.map((v,i)=>`<td${numCols&&numCols.includes(i)?' class="n"':''}>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+    : `<div class="vazio">Nada a relatar aqui. ✓</div>`;
+
+  const r = d.resumo;
+  const corpo = `
+  <h1>Diagnóstico da base</h1>
+  <div class="sub">REFRAMAX Central Operacional · leitura de ${E(fmtDataPtBr(d.data))} às ${E(new Date().toLocaleTimeString('pt-BR'))} · somente leitura</div>
+
+  <div class="kpis">
+    <div class="kpi"><b>${r.ativos}</b><span>Efetivo ativo</span></div>
+    <div class="kpi"><b>${r.inativos}</b><span>Inativos (fora do efetivo)</span></div>
+    <div class="kpi"><b>${r.equipes}</b><span>Equipes</span></div>
+    <div class="kpi"><b>${r.naChamada}</b><span>Entram na chamada hoje</span></div>
+    <div class="kpi"><b>${r.contratos}/${r.contratosNaTela}</b><span>Contratos cadastrados / na tela</span></div>
+    <div class="kpi"><b>${r.escalas}</b><span>Escalas</span></div>
+  </div>
+
+  <h2>1. Integridade e inconsistências <span class="cnt">${d.problemas.length}</span></h2>
+  <p class="nota">Cada linha é algo que o banco aceita mas que atrapalha a operação. O Firestore
+  não tem chave estrangeira, então esta conferência precisa ser feita de fora.</p>
+  ${tab(['O quê','Onde','Detalhe','O que fazer'],
+       d.problemas.map(p=>[`<b>${E(p.oque)}</b>`, E(p.onde), E(p.det), E(p.fix)]))}
+
+  <h2>2. Equipe por equipe <span class="cnt">${d.linhasEq.length}</span></h2>
+  <p class="nota">A coluna <b>no cadastro</b> é o que a Árvore mostra. A coluna
+  <b>entra na chamada</b> é o que a Gestão de Equipes mostra hoje. A diferença está explicada
+  na última coluna — as duas telas respondem perguntas diferentes.</p>
+  ${tab(['Equipe','Contrato','CC','No cadastro','Entra na chamada','Diferença','A equipe entra?','Escala','Por quê'],
+       d.linhasEq.map(l=>[E(l.nome), E(l.contrato), E(l.cc), l.cadastro, l.chamada,
+         l.cadastro-l.chamada,
+         l.entra==='entra' ? selo('entra','ok') : selo(l.entra,'fora'),
+         E(l.escala), E(l.porque)]), [3,4,5])}
+
+  <h2>3. Quem está no cadastro e fora da chamada <span class="cnt">${d.nominal.length}</span></h2>
+  ${tab(['Matrícula','Nome','Equipe','Status','Motivo'],
+       d.nominal.map(l=>[E(l[0]), E(l[1]), E(l[2]), E(l[3]), selo(l[4],'alerta')]))}
+  `;
+
+  const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diagnóstico da base — ${E(fmtDataPtBr(d.data))}</title>
+  <style>
+    *{box-sizing:border-box;}
+    body{font-family:Arial,Helvetica,sans-serif; margin:0; padding:16px 20px 60px; color:#111; background:#fff;}
+    h1{font-size:21px; margin:0 0 2px;}
+    h2{font-size:15px; margin:26px 0 4px; border-bottom:2px solid #1f3864; padding-bottom:4px; color:#1f3864;}
+    h2 .cnt{float:right; background:#1f3864; color:#fff; border-radius:999px; font-size:11px; padding:1px 9px;}
+    .sub{font-size:11.5px; color:#555; margin-bottom:14px;}
+    .nota{font-size:11.5px; color:#444; margin:6px 0 8px;}
+    .kpis{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:6px;}
+    .kpi{border:1px solid #c6cfdb; border-radius:8px; padding:7px 12px; background:#f4f7fb;}
+    .kpi b{font-size:19px; display:block; line-height:1.1;}
+    .kpi span{font-size:10px; color:#555; text-transform:uppercase; letter-spacing:.05em;}
+    table{width:100%; border-collapse:collapse; margin-top:6px;}
+    th,td{border:1px solid #c6cfdb; padding:4px 7px; font-size:11px; text-align:left; vertical-align:top;}
+    th{background:#eef2f7; font-size:10px; text-transform:uppercase; letter-spacing:.05em;}
+    td.n,th.n{text-align:right;}
+    tr:nth-child(even) td{background:#fafbfd;}
+    .tag{display:inline-block; border-radius:999px; padding:1px 7px; font-size:10px; font-weight:bold;}
+    .ok{background:#d9f7e8; color:#09633f;} .fora{background:#ffdde0; color:#a4001a;}
+    .alerta{background:#fdeacd; color:#8a5200;}
+    .vazio{font-size:12px; color:#2a7a52; background:#eafaf2; border:1px solid #bfe6d2;
+           border-radius:8px; padding:9px 12px;}
+    .barra{position:sticky; top:0; background:#0a1628; padding:10px; text-align:center;
+           display:flex; gap:8px; justify-content:center; margin:-16px -20px 14px;}
+    .barra button{padding:9px 16px; font-size:13px; font-weight:bold; border:none; border-radius:8px; cursor:pointer;}
+    .b1{background:#00c4ff; color:#00131f;} .b2{background:#e6e9ef; color:#111;}
+    @media print{ .barra{display:none !important;} body{padding:0;} tr{page-break-inside:avoid;} h2{page-break-after:avoid;} }
+    @page{ size:A4 landscape; margin:8mm; }
+  </style></head><body>
+  <div class="barra">
+    <button class="b1" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+    <button class="b2" onclick="window.close()">Fechar</button>
+  </div>
+  ${corpo}
+  </body></html>`;
+
+  const win = window.open('', '_blank');
+  if(win){ win.document.open(); win.document.write(html); win.document.close(); }
+  else toast('Permita janelas pop-up para ver o diagnóstico.', 'err');
+}
+window.abrirDiagnosticoBase = abrirDiagnosticoBase;
 
 // ================= REMANEJAR EQUIPES (DRAG & DROP) =================
 function mudarAbaEquipes(aba){
@@ -6854,11 +7219,21 @@ function normEquipe(s){ return String(s||'').trim().toUpperCase().replace(/\s+/g
 
 // Uma equipe faz chamada por padrão; só não faz se fazChamada === false explicitamente.
 // Comparação por nome NORMALIZADO (evita falha por acento/espaço/caixa).
+// A equipe entra na cobrança de chamada?
+// Duas razões tiram ela: a marca explícita (fazChamada:false) e a ausência de
+// líder designado. A segunda é regra nova e tem um motivo prático: equipe sem
+// líder não tem ninguém para lançar a presença, então cobrá-la só inflava o
+// número de pendentes do dashboard sem que ninguém pudesse resolver.
+// Basta designar o líder para a equipe voltar a ser cobrada, sem mexer em
+// mais nada.
 function equipeFazChamada(nomeEquipe){
   if(!nomeEquipe) return true;
   const alvo = normEquipe(nomeEquipe);
   const eq = equipesCache.find(e => normEquipe(e.nome) === alvo);
-  return !(eq && eq.fazChamada === false);
+  if(!eq) return true;
+  if(eq.fazChamada === false) return false;
+  if(!String(eq.liderMatricula || '').trim()) return false;   // sem líder, ninguém lança
+  return true;
 }
 window.equipeFazChamada = equipeFazChamada;
 
@@ -7023,10 +7398,21 @@ function escalaDaEquipe(nomeEquipe){
 }
 window.escalaDaEquipe = escalaDaEquipe;
 
-// A equipe trabalha nesta data, considerando a escala? (true quando não há escala)
+// Equipe sem escala cadastrada trabalha em HORÁRIO ADMINISTRATIVO: segunda a
+// sexta. Antes o padrão era "trabalha todo dia", o que fazia sábado e domingo
+// das equipes administrativas virarem pendência no dashboard e SN no mapa de
+// frequência. Quem tem escala cadastrada segue a escala, como sempre.
+function trabalhaNoAdministrativo(dataISO){
+  if(!dataISO) return true;
+  const dow = _dataDeISO(dataISO).getDay();
+  return dow >= 1 && dow <= 5;       // 0 = domingo, 6 = sábado
+}
+window.trabalhaNoAdministrativo = trabalhaNoAdministrativo;
+
+// A equipe trabalha nesta data, considerando a escala?
 function equipeTrabalhaNaData(nomeEquipe, dataISO){
   const info = escalaDaEquipe(nomeEquipe);
-  if(!info) return true;
+  if(!info) return trabalhaNoAdministrativo(dataISO);
   return letraTrabalhaNaData(info.escala, info.letra, dataISO);
 }
 window.equipeTrabalhaNaData = equipeTrabalhaNaData;
@@ -7202,7 +7588,7 @@ async function designarLiderPelaArvore(matricula, nomeEquipe){
     for(let i = 0; i < membros.length; i += 400){
       const lote = writeBatch(db);
       membros.slice(i, i+400).forEach(c =>
-        lote.update(doc(db,'colaboradores', String(c.matricula)), { liderMatricula: mat }));
+        lote.update(doc(db,'colaboradores', String(c.matricula)), { atualizadoEm: serverTimestamp(), liderMatricula: mat }));
       await lote.commit();
     }
   }catch(e){ console.warn('Vínculo dos integrantes com o novo líder:', e && e.message); }
@@ -7339,7 +7725,7 @@ async function moverColaboradorParaEquipe(matricula, equipeDestino, opcoes){
     // Usa o nome EXATO cadastrado na equipe (evita divergência por acento/caixa).
     const upd = camposMovimentacao(eq.nome);
     if(normStatus(c.status)==='ADMITIDO'){ upd.status='ATIVO'; upd.dataStatus=hojeISOLocal(); }
-    await updateDoc(doc(db,'colaboradores', mat), upd);
+    await updateDoc(doc(db,'colaboradores', mat), carimbar(upd));
 
     await registrarLogMovimentacao({
       colaboradorMatricula: mat, colaboradorNome: c.nome || '',
@@ -7350,7 +7736,7 @@ async function moverColaboradorParaEquipe(matricula, equipeDestino, opcoes){
       data: hojeISOLocal()
     });
 
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('colaboradores');
 
     // Arrastou alguém que É LÍDER para outra equipe: ele assume a liderança
     // do destino. A equipe de origem NÃO fica sem líder por isso — quem
@@ -7363,7 +7749,7 @@ async function moverColaboradorParaEquipe(matricula, equipeDestino, opcoes){
       } else if(r){
         avisoLider = ` · agora lidera ${r.equipe}`;
       }
-      if(r && typeof carregarBaseInicial==='function') await carregarBaseInicial();
+      await recarregar('colaboradores');
     }
 
     if(!opts.silencioso) toast(`${(c.nome||'Colaborador').split(' ')[0]} → ${eq.nome}${avisoLider}`, 'ok');
@@ -7389,7 +7775,7 @@ async function excluirColaboradorFirebase(matricula){
     await logExclusao('colaborador', mat, c);
     await deleteDoc(doc(db,'colaboradores', mat));
     toast('Colaborador excluído da base.', 'ok');
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('colaboradores');
     return true;
   }catch(e){
     console.error('Erro ao excluir colaborador:', e);
@@ -7444,10 +7830,10 @@ async function salvarColaboradorFirebase(dados, matriculaAntiga){
   try{
     // Se a matrícula mudou, cria o novo doc e remove o antigo.
     if(matriculaAntiga && String(matriculaAntiga)!==mat){
-      await setDoc(doc(db,'colaboradores', mat), reg, {merge:true});
-      try{ await deleteDoc(doc(db,'colaboradores', String(matriculaAntiga))); }catch(_){}
+      await setDoc(doc(db,'colaboradores', mat), carimbar(reg), {merge:true});
+      try{ await deleteDoc(doc(db,'colaboradores', String(matriculaAntiga))); }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
     } else {
-      await setDoc(doc(db,'colaboradores', mat), reg, {merge:true});
+      await setDoc(doc(db,'colaboradores', mat), carimbar(reg), {merge:true});
     }
     // Auditoria da alteração feita pelo admin no módulo Equipes.
     try{
@@ -7460,10 +7846,10 @@ async function salvarColaboradorFirebase(dados, matriculaAntiga){
         porMatricula: String(session.matricula||''), porNome: session.nome||'',
         data: hojeISOLocal(), timestamp: serverTimestamp()
       });
-    }catch(_){}
+    }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
     // Recarrega a base ANTES de designar: a designação precisa enxergar a
     // equipe e os integrantes já atualizados.
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('colaboradores');
 
     // Marcou o GRUPO como LÍDER na árvore? Então ele passa a ser o líder
     // designado da equipe dele — que é o que a Visão Gerencial mostra e o
@@ -7476,7 +7862,7 @@ async function salvarColaboradorFirebase(dados, matriculaAntiga){
       } else if(r){
         avisoLider = ` Agora é o líder permanente de ${r.equipe}.`;
       }
-      if(r && typeof carregarBaseInicial==='function') await carregarBaseInicial();
+      await recarregar('colaboradores');
     }
 
     toast((equipeMudou ? 'Colaborador movido e dados atualizados.' : 'Colaborador salvo.') + avisoLider, 'ok');
@@ -7506,7 +7892,7 @@ function renderAdminChamadaObrig(){
   }
   container.innerHTML = lista.map(eq=>{
     const faz = eq.fazChamada !== false;
-    const membros = colaboradoresCache.filter(c=>c.equipe===eq.nome).length;
+    const membros = colaboradoresCache.filter(c=>normEquipe(c.equipe)===normEquipe(eq.nome)).length;
     const hoje = hojeISOLocal();
     const emFolga = eq.folgaData === hoje;
     const nomeEsc = (eq.nome||'').replace(/'/g,"\\'");
@@ -7531,9 +7917,9 @@ window.renderAdminChamadaObrig = renderAdminChamadaObrig;
 
 async function toggleEquipeChamada(nomeEquipe, faz){
   try{
-    await setDoc(doc(db,'equipes', nomeEquipe), { nome: nomeEquipe, fazChamada: !!faz }, {merge:true});
+    await setDoc(doc(db,'equipes', nomeEquipe), { atualizadoEm: serverTimestamp(), nome: nomeEquipe, fazChamada: !!faz }, {merge:true});
     toast(faz ? `"${nomeEquipe}" passará a fazer chamada.` : `"${nomeEquipe}" não fará mais chamada.`, 'ok');
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('equipes');
     renderAdminChamadaObrig();
   }catch(e){ console.error(e); toast('Erro ao salvar: ' + (e && e.message ? e.message : e), 'err'); renderAdminChamadaObrig(); }
 }
@@ -7545,13 +7931,13 @@ async function marcarFolgaEquipe(nomeEquipe){
   const just = prompt('Justificativa da folga/liberalidade de "' + nomeEquipe + '" hoje:\n(ex.: turno de folga, liberação, campanha)');
   if(just === null) return; // cancelou
   try{
-    await setDoc(doc(db,'equipes', nomeEquipe), {
+    await setDoc(doc(db,'equipes', nomeEquipe), { atualizadoEm: serverTimestamp(),
       nome: nomeEquipe,
       folgaData: hojeISOLocal(),
       folgaJustificativa: (just||'').trim() || 'Folga/Liberalidade'
     }, {merge:true});
     toast('Equipe "' + nomeEquipe + '" marcada como folga hoje.', 'ok');
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('equipes');
     renderAdminChamadaObrig();
   }catch(e){ console.error(e); toast('Erro ao marcar folga: ' + (e && e.message ? e.message : e), 'err'); }
 }
@@ -7559,9 +7945,9 @@ window.marcarFolgaEquipe = marcarFolgaEquipe;
 
 async function removerFolgaEquipe(nomeEquipe){
   try{
-    await setDoc(doc(db,'equipes', nomeEquipe), { nome: nomeEquipe, folgaData: null, folgaJustificativa: null }, {merge:true});
+    await setDoc(doc(db,'equipes', nomeEquipe), { atualizadoEm: serverTimestamp(), nome: nomeEquipe, folgaData: null, folgaJustificativa: null }, {merge:true});
     toast('Folga de "' + nomeEquipe + '" cancelada.', 'ok');
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('equipes');
     renderAdminChamadaObrig();
   }catch(e){ console.error(e); toast('Erro ao cancelar folga: ' + (e && e.message ? e.message : e), 'err'); }
 }
@@ -7651,18 +8037,18 @@ async function salvarLiderEquipe(nomeEquipe, idSafe){
     dados.liderTitular = null;
   }
   try{
-    await setDoc(doc(db,'equipes', nomeEquipe), dados, {merge:true});
+    await setDoc(doc(db,'equipes', nomeEquipe), carimbar(dados), {merge:true});
     // Reflete o líder também nos colaboradores dessa equipe (mesma semântica do remanejar/importação).
-    const membros = colaboradoresCache.filter(c=>c.equipe===nomeEquipe);
+    const membros = colaboradoresCache.filter(c=>normEquipe(c.equipe)===normEquipe(nomeEquipe));
     if(membros.length){
       const batch = writeBatch(db);
-      membros.forEach(c=> batch.update(doc(db,'colaboradores', String(c.matricula)), { liderMatricula: novoLider || null }));
+      membros.forEach(c=> batch.update(doc(db,'colaboradores', String(c.matricula)), { atualizadoEm: serverTimestamp(), liderMatricula: novoLider || null }));
       await batch.commit();
     }
     toast(tipo==='temporario' ? 'Líder temporário definido.' : 'Líder definido.', 'ok');
     // carregarBaseInicial republica a base na árvore (efetivoSyncFirebase),
     // então a designação aparece lá sem precisar recarregar a página.
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('equipes', 'colaboradores');
     renderAdminLider();
   }catch(e){ console.error(e); toast('Erro ao salvar líder: ' + (e && e.message ? e.message : e), 'err'); renderAdminLider(); }
 }
@@ -7679,11 +8065,11 @@ async function aplicarExpiracaoLideresTemporarios(){
   try{
     for(const eq of vencidas){
       const titular = eq.liderTitular || null;
-      await setDoc(doc(db,'equipes', eq.nome), { nome: eq.nome, liderMatricula: titular, liderTipo:'permanente', liderFim:null, liderTitular:null }, {merge:true});
+      await setDoc(doc(db,'equipes', eq.nome), { atualizadoEm: serverTimestamp(), nome: eq.nome, liderMatricula: titular, liderTipo:'permanente', liderFim:null, liderTitular:null }, {merge:true});
       const membros = colaboradoresCache.filter(c=>normEquipe(c.equipe)===normEquipe(eq.nome));
       if(membros.length){
         const batch = writeBatch(db);
-        membros.forEach(c=> batch.update(doc(db,'colaboradores', String(c.matricula)), { liderMatricula: titular }));
+        membros.forEach(c=> batch.update(doc(db,'colaboradores', String(c.matricula)), { atualizadoEm: serverTimestamp(), liderMatricula: titular }));
         await batch.commit();
       }
     }
@@ -7716,7 +8102,7 @@ async function normalizarStatusFeriasVencidas(){
       const lote = writeBatch(db);
       vencidas.slice(i, i+400).forEach(c => {
         // O período NÃO é apagado: ele é o histórico do que aconteceu.
-        lote.update(doc(db,'colaboradores', String(c.matricula)), {
+        lote.update(doc(db,'colaboradores', String(c.matricula)), { atualizadoEm: serverTimestamp(),
           status: 'ATIVO',
           dataStatus: retornoAposFimFerias(c.feriasFim) || hoje
         });
@@ -7731,7 +8117,7 @@ async function normalizarStatusFeriasVencidas(){
         porMatricula: String(session.matricula||''), porNome: session.nome||'',
         data: hoje, timestamp: serverTimestamp()
       });
-    }catch(_){}
+    }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
     return vencidas.length;
   }catch(e){
     console.warn('Falha ao normalizar férias vencidas:', e && e.message);
@@ -7752,6 +8138,54 @@ window.normalizarStatusFeriasVencidas = normalizarStatusFeriasVencidas;
 // (estaEmFeriasNaData) — mesmo que esta rotina não rode, a chamada
 // acerta sozinha.
 let _entradaFeriasEmCurso = false;
+// Quem já estava DEMITIDO (ou INSS/TRANSFERIDO) antes desta versão continua
+// com o campo `equipe` preenchido no banco, e por isso segue travando a
+// limpeza de equipes vazias e aparecendo na equipe antiga. Esta rotina roda
+// uma vez e solta essas pessoas da equipe, guardando de onde saíram.
+async function soltarInativosDasEquipes(){
+  if(!session || (session.role !== 'admin' && session.role !== 'rh')) return 0;
+  const alvo = (colaboradoresCache||[]).filter(c => ehInativo(c) && String(c.equipe||'').trim());
+  if(!alvo.length) return 0;
+  try{
+    for(let i=0;i<alvo.length;i+=400){
+      const lote = writeBatch(db);
+      alvo.slice(i,i+400).forEach(c => lote.update(doc(db,'colaboradores', String(c.matricula)), {
+        equipeAnterior: c.equipe || '',
+        contratoAnterior: c.contrato || c.cc || '',
+        equipe: null, liderMatricula: null, alocacaoTipo: null,
+        atualizadoEm: serverTimestamp()
+      }));
+      await lote.commit();
+    }
+    return alvo.length;
+  }catch(e){ console.warn('Não consegui soltar os inativos das equipes:', e && e.message); return 0; }
+}
+window.soltarInativosDasEquipes = soltarInativosDasEquipes;
+
+// Quem ficou com o rótulo FÉRIAS e nenhum período gravado volta a ATIVO.
+// Sem data, a regra de ausência justificada não tem no que se apoiar: a pessoa
+// aparecia na chamada todo dia e o líder tinha de marcar alguma coisa para ela.
+async function corrigirFeriasSemPeriodo(){
+  if(!session || (session.role !== 'admin' && session.role !== 'rh')) return 0;
+  const alvo = (colaboradoresCache||[]).filter(c =>
+    normStatus(c.status) === 'FERIAS' && !(c.feriasInicio && c.feriasFim));
+  if(!alvo.length) return 0;
+  const hoje = hojeISOLocal();
+  try{
+    for(let i=0;i<alvo.length;i+=400){
+      const lote = writeBatch(db);
+      alvo.slice(i,i+400).forEach(c => lote.update(doc(db,'colaboradores', String(c.matricula)), {
+        status: 'ATIVO', dataStatus: hoje,
+        feriasInicio: null, feriasFim: null,
+        atualizadoEm: serverTimestamp()
+      }));
+      await lote.commit();
+    }
+    return alvo.length;
+  }catch(e){ console.warn('Não consegui corrigir férias sem período:', e && e.message); return 0; }
+}
+window.corrigirFeriasSemPeriodo = corrigirFeriasSemPeriodo;
+
 async function normalizarStatusFeriasEmCurso(){
   if(_entradaFeriasEmCurso) return 0;
   if(!session || (session.role !== 'admin' && session.role !== 'rh')) return 0;
@@ -7767,7 +8201,7 @@ async function normalizarStatusFeriasEmCurso(){
     for(let i=0; i<entrando.length; i+=400){
       const lote = writeBatch(db);
       entrando.slice(i, i+400).forEach(c => {
-        lote.update(doc(db,'colaboradores', String(c.matricula)), {
+        lote.update(doc(db,'colaboradores', String(c.matricula)), { atualizadoEm: serverTimestamp(),
           status: 'FÉRIAS',
           dataStatus: c.feriasInicio
         });
@@ -7782,7 +8216,7 @@ async function normalizarStatusFeriasEmCurso(){
         porMatricula: String(session.matricula||''), porNome: session.nome||'',
         data: hoje, timestamp: serverTimestamp()
       });
-    }catch(_){}
+    }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
     return entrando.length;
   }catch(e){
     console.warn('Falha ao marcar entrada de férias:', e && e.message);
@@ -7802,7 +8236,7 @@ async function migrarStatusInicial(){
     for(let i=0;i<semStatus.length;i+=400){
       const batch = writeBatch(db);
       semStatus.slice(i,i+400).forEach(c=>{
-        batch.update(doc(db,'colaboradores', String(c.matricula)), {
+        batch.update(doc(db,'colaboradores', String(c.matricula)), { atualizadoEm: serverTimestamp(),
           status: 'ATIVO',
           dataStatus: c.dataStatus || hoje
         });
@@ -7815,12 +8249,58 @@ async function migrarStatusInicial(){
 window.migrarStatusInicial = migrarStatusInicial;
 
 // Normaliza rótulo de status (remove acento/espaço/caixa) para comparações.
+// Carimbo de última alteração. Antes, só 6 dos 28 caminhos de gravação
+// preenchiam `atualizadoEm`, e por isso não havia como responder "quando este
+// cadastro mudou pela última vez". Toda gravação em colaboradores e equipes
+// passa por aqui.
+const carimbar = d => Object.assign({}, d || {}, { atualizadoEm: serverTimestamp() });
+window.carimbar = carimbar;
+
 function normStatus(s){ return String(s||'').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
 
-// Colaborador aparece nas listas de chamada? DEMITIDO nunca aparece.
-// (FÉRIAS/AFASTADO seguem a regra atual: continuam listados, tratados por período.)
+// ===================================================================
+// EFETIVO INATIVO
+// -------------------------------------------------------------------
+// Três situações tiram a pessoa do efetivo atuante, e não são a mesma coisa:
+//   DEMITIDO     — saiu da empresa;
+//   INSS         — afastamento previdenciário, de longa duração;
+//   TRANSFERIDO  — foi para outro contrato da Reframax.
+// Em todas elas a pessoa PERMANECE no cadastro, porque a chamada de meses
+// passados tem de continuar sabendo o nome dela. O que muda é que ela deixa
+// de pertencer a uma equipe, deixa de ser cobrada na chamada e deixa de ser
+// contada como efetivo. Na árvore ela aparece sob o nó INATIVOS, agrupada
+// pelo motivo — dá para abrir e ver quem são, mas o número do efetivo não
+// as inclui.
+//
+// AFASTADO continua ATIVO de propósito: é atestado de curta duração, a
+// pessoa volta, e o líder precisa continuar enxergando ela na equipe.
+const STATUS_INATIVOS = ['DEMITIDO', 'INSS', 'TRANSFERIDO'];
+const EQ_INATIVOS = 'INATIVOS';
+const EQ_SEM_EQUIPE = 'SEM EQUIPE';
+const MOTIVO_INATIVO = { DEMITIDO:'DEMITIDOS', INSS:'INSS', TRANSFERIDO:'TRANSFERIDOS' };
+
+function ehInativo(c){
+  return STATUS_INATIVOS.includes(normStatus(c && c.status));
+}
+window.ehInativo = ehInativo;
+
+// O efetivo que conta: quem está ativo de verdade.
+function efetivoAtivo(lista){
+  return (lista || colaboradoresCache || []).filter(c => !ehInativo(c));
+}
+window.efetivoAtivo = efetivoAtivo;
+
+// Cópias somente leitura dos caches, para diagnóstico e para o módulo do
+// efetivo, que vive em escopo separado. Devolvem cópia: ninguém de fora
+// altera o cache por engano.
+window.baseColaboradores = () => (colaboradoresCache || []).slice();
+window.baseEquipes       = () => (equipesCache || []).slice();
+window.baseContratos     = () => (contratosCache || []).slice();
+
+// Colaborador aparece nas listas de chamada? Inativo nunca aparece.
+// (FÉRIAS/AFASTADO continuam listados, tratados por período.)
 function statusPermiteChamada(c){
-  return normStatus(c.status) !== 'DEMITIDO';
+  return !ehInativo(c);
 }
 window.statusPermiteChamada = statusPermiteChamada;
 
@@ -7897,7 +8377,7 @@ function renderRemanejarClique(){
   const destino = document.getElementById('remanejarDestinoSel').value;
 
   const cardsDe = (nomeEquipe, isOrigem) => {
-    const membros = colaboradoresCache.filter(c=>c.equipe===nomeEquipe)
+    const membros = colaboradoresCache.filter(c=>normEquipe(c.equipe)===normEquipe(nomeEquipe))
       .sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
     if(!membros.length) return `<div class="rank-empty">Sem colaboradores.</div>`;
     return membros.map(c=>{
@@ -7919,11 +8399,11 @@ function renderRemanejarClique(){
   box.innerHTML = `
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:start;">
       <div class="rank-card" style="margin:0;">
-        <h3 style="margin-top:0;">Origem: ${origem||'—'} ${origem?`<span style="font-size:11px; color:var(--text-2);">(${colaboradoresCache.filter(c=>c.equipe===origem).length})</span>`:''}</h3>
+        <h3 style="margin-top:0;">Origem: ${origem||'—'} ${origem?`<span style="font-size:11px; color:var(--text-2);">(${colaboradoresCache.filter(c=>normEquipe(c.equipe)===normEquipe(origem)).length})</span>`:''}</h3>
         <div>${origem? cardsDe(origem, true) : '<div class="rank-empty">Selecione a equipe de origem.</div>'}</div>
       </div>
       <div class="rank-card" style="margin:0;">
-        <h3 style="margin-top:0;">Destino: ${destino||'—'} ${destino?`<span style="font-size:11px; color:var(--text-2);">(${colaboradoresCache.filter(c=>c.equipe===destino).length})</span>`:''}</h3>
+        <h3 style="margin-top:0;">Destino: ${destino||'—'} ${destino?`<span style="font-size:11px; color:var(--text-2);">(${colaboradoresCache.filter(c=>normEquipe(c.equipe)===normEquipe(destino)).length})</span>`:''}</h3>
         <div>${destino? cardsDe(destino, false) : '<div class="rank-empty">Selecione a equipe de destino.</div>'}</div>
       </div>
     </div>
@@ -7952,7 +8432,7 @@ async function moverSelecionadosClique(){
       const upd = camposMovimentacao(destino);
       // Novato (ADMITIDO) atribuído a uma equipe passa a ATIVO.
       if(normStatus(c.status)==='ADMITIDO'){ upd.status='ATIVO'; upd.dataStatus=hoje; }
-      batch.update(doc(db,'colaboradores', String(m)), upd);
+      batch.update(doc(db,'colaboradores', String(m)), carimbar(upd));
       // Histórico auditável da movimentação — gravado FORA do batch (ver registrarLogMovimentacao).
       pendentesLog.push({
         colaboradorMatricula: String(m), colaboradorNome: c.nome || '',
@@ -7968,7 +8448,7 @@ async function moverSelecionadosClique(){
     await registrarLogMovimentacao(pendentesLog);
     toast(`${mats.length} colaborador(es) movido(s) para ${destino}.`, 'ok');
     remanejarSelecionados.clear();
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('colaboradores');
     renderRemanejarClique();
   } catch(e){ console.error(e); toast('Erro ao mover: ' + (e && e.message ? e.message : e), 'err'); }
 }
@@ -8094,7 +8574,7 @@ async function onDragEnd(ev){
       // Correlação automática: contrato/CC/responsável/gestor/posição da equipe destino.
       const updA = camposMovimentacao(equipeDestino);
       if(normStatus(colab.status)==='ADMITIDO'){ updA.status='ATIVO'; updA.dataStatus=hojeISOLocal(); }
-      await updateDoc(doc(db,'colaboradores', String(s.matricula)), updA);
+      await updateDoc(doc(db,'colaboradores', String(s.matricula)), carimbar(updA));
       // Histórico auditável.
       try{
         await addDoc(collection(db,'movimentacoes_log'), {
@@ -8105,9 +8585,9 @@ async function onDragEnd(ev){
           porMatricula: String(session.matricula||''), porNome: session.nome || '',
           data: hojeISOLocal(), timestamp: serverTimestamp()
         });
-      }catch(_){}
+      }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
       toast(`${colab.nome.split(' ')[0]} → ${equipeDestino}`, 'ok');
-      if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+      await recarregar('colaboradores');
     } catch(e){ console.error(e); toast('Erro ao remanejar.', 'err'); }
   }
 }
@@ -8479,7 +8959,7 @@ async function aceitarFeriasRh(id){
     // O período no cadastro. O STATUS fica por conta da data: marcar "FÉRIAS"
     // hoje por causa de um período que só começa semana que vem deixaria o
     // cadastro mentindo. normalizarStatusFerias() vira na data certa.
-    await updateDoc(doc(db,'colaboradores', mat), {
+    await updateDoc(doc(db,'colaboradores', mat), { atualizadoEm: serverTimestamp(),
       feriasInicio: inicio,
       feriasFim: fim,
       feriasPendenteInicio: null,
@@ -8503,7 +8983,7 @@ async function aceitarFeriasRh(id){
       aceitaEm: serverTimestamp()
     });
     toast(jaValendo ? 'Baixa registrada. O período já estava valendo.' : 'Férias aceitas pelo RH e aplicadas no cadastro.', 'ok');
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('colaboradores');
     renderRhFerias();
   }catch(e){ console.error(e); toast('Erro ao aceitar: '+(e&&e.message?e.message:e), 'err'); }
 }
@@ -8535,12 +9015,12 @@ async function recusarFeriasRh(id){
           limpeza.dataStatus = hojeISOLocal();
         }
       }
-      await updateDoc(doc(db,'colaboradores', mat), limpeza);
+      await updateDoc(doc(db,'colaboradores', mat), carimbar(limpeza));
       // O histórico some junto: ele existe para contar férias que aconteceram.
       if(mesmoPeriodo && s.feriasInicio){
-        try{ await deleteDoc(doc(db,'ferias_historico', `${mat}_${s.feriasInicio}`)); }catch(_){}
+        try{ await deleteDoc(doc(db,'ferias_historico', `${mat}_${s.feriasInicio}`)); }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
       }
-    }catch(_){}
+    }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
     await updateDoc(ref, {
       status: 'recusada',
       motivoRecusa: (motivo||'').trim() || null,
@@ -8549,7 +9029,7 @@ async function recusarFeriasRh(id){
       recusadaEm: serverTimestamp()
     });
     toast('Solicitação de férias recusada.', 'ok');
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('colaboradores');
     renderRhFerias();
   }catch(e){ console.error(e); toast('Erro ao recusar: '+(e&&e.message?e.message:e), 'err'); }
 }
@@ -9918,7 +10398,7 @@ async function zerarFeriasDoSistema(){
           };
           // Quem estava marcado como FÉRIAS não pode ficar preso nesse status.
           if(normStatus(col.status) === 'FERIAS'){ upd.status = 'ATIVO'; upd.dataStatus = hoje; }
-          batch.update(doc(db,'colaboradores', String(col.matricula)), upd);
+          batch.update(doc(db,'colaboradores', String(col.matricula)), carimbar(upd));
         });
         try{ await batch.commit(); cadastroOk += fatia.length; }
         catch(e){ console.error(e); erros.push(`Cadastro (lote ${i/LOTE+1}): ${e && e.message ? e.message : e}`); }
@@ -9968,12 +10448,12 @@ async function zerarFeriasDoSistema(){
         porMatricula: String(session.matricula||''), porNome: session.nome || '',
         data: hoje, timestamp: serverTimestamp()
       });
-    }catch(_){}
+    }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
 
     // Recarrega tudo para as telas refletirem a base limpa.
     mostrar('Atualizando as telas…');
     await carregarHistoricoFerias(true);
-    if(typeof carregarBaseInicial === 'function') await carregarBaseInicial();
+    await recarregar('colaboradores');
     renderHistoricoFerias();
     if(typeof renderRhFerias === 'function') renderRhFerias();
 
@@ -10085,7 +10565,7 @@ async function processarPlanilhaFerias(file){
         try{
           const upd = { feriasInicio: inicio, feriasFim: fim };
           if(inicio <= hoje && fim >= hoje){ upd.status = 'FÉRIAS'; upd.dataStatus = inicio; }
-          await updateDoc(doc(db,'colaboradores', matricula), upd);
+          await updateDoc(doc(db,'colaboradores', matricula), carimbar(upd));
           aplicados++;
         }catch(e){ erros.push(`Mat. ${matricula}: não foi possível atualizar o cadastro.`); }
       } else {
@@ -10094,7 +10574,7 @@ async function processarPlanilhaFerias(file){
     }
 
     await carregarHistoricoFerias(true);
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('colaboradores');
 
     if(resumo){
       resumo.innerHTML = `
@@ -10144,6 +10624,22 @@ function onChangeRhStatus(){
   const wrap = document.getElementById('rhStatusFeriasWrap');
   const isFerias = normStatus(val)==='FERIAS';
   wrap.style.display = isFerias ? '' : 'none';
+  // Avisa, antes de salvar, que o status tira a pessoa do efetivo.
+  const inat = document.getElementById('rhStatusAvisoInativo');
+  if(inat) inat.style.display = STATUS_INATIVOS.includes(normStatus(val)) ? '' : 'none';
+  // Transferência pede para onde a pessoa foi.
+  const tw = document.getElementById('rhStatusTransferWrap');
+  if(tw){
+    const ehTransf = normStatus(val) === 'TRANSFERIDO';
+    tw.style.display = ehTransf ? '' : 'none';
+    if(ehTransf){
+      const dl = document.getElementById('rhContratosDatalist');
+      if(dl){
+        const nomes = [...new Set((equipesCache||[]).map(e=>String(e.contrato||e.cc||'').trim()).filter(Boolean))].sort();
+        dl.innerHTML = nomes.map(c=>`<option value="${escAttr(c)}">`).join('');
+      }
+    }
+  }
   if(isFerias){
     const ini = document.getElementById('rhStatusData').value;
     const dias = document.getElementById('rhStatusFeriasDias').value;
@@ -10162,13 +10658,49 @@ async function salvarStatusRh(){
   if(!rhStatusAlvo) return;
   const novo = document.getElementById('rhStatusSel').value;
   const data = document.getElementById('rhStatusData').value || hojeISOLocal();
-  const dados = { status: novo, dataStatus: data };
+  const dados = { status: novo, dataStatus: data, atualizadoEm: serverTimestamp() };
+
+  // Status que tira do efetivo: a pessoa sai da equipe e deixa de ser cobrada.
+  // O vínculo antigo fica guardado em equipeAnterior/contratoAnterior, para o
+  // histórico continuar legível e para dar para desfazer.
+  if(STATUS_INATIVOS.includes(normStatus(novo))){
+    const motivo = normStatus(novo) === 'DEMITIDO' ? 'a demissão'
+                 : (normStatus(novo) === 'INSS' ? 'o afastamento pelo INSS' : 'a transferência');
+    let destino = '';
+    if(normStatus(novo) === 'TRANSFERIDO'){
+      destino = ((document.getElementById('rhStatusContratoDestino')||{}).value || '').trim();
+      if(!destino){ toast('Informe o contrato de destino da transferência.', 'err'); return; }
+    }
+    if(!confirm(
+      `Confirmar ${motivo} de ${rhStatusAlvo.nome}?\n\n` +
+      `• sai da equipe ${rhStatusAlvo.equipe || '(sem equipe)'}\n` +
+      `• deixa de ser cobrada na chamada a partir de ${fmtDataPtBr(data)}\n` +
+      `• deixa de contar no efetivo e no dashboard\n` +
+      `• passa a aparecer no nó INATIVOS da árvore\n\n` +
+      `O histórico de chamadas dela não é apagado.`
+    )) return;
+    dados.equipeAnterior   = rhStatusAlvo.equipe || '';
+    dados.contratoAnterior = rhStatusAlvo.contrato || rhStatusAlvo.cc || '';
+    dados.equipe = null;            // sai da equipe de verdade
+    dados.liderMatricula = null;
+    dados.alocacaoTipo = null;
+    if(destino) dados.contratoDestino = destino;
+  }
+
   // Férias: além do status, grava o período (mesma regra atual das férias por período).
   if(normStatus(novo)==='FERIAS'){
     const dias = document.getElementById('rhStatusFeriasDias').value;
     // Aplica a escala da equipe: início no primeiro dia de trabalho, retorno fora da folga.
     const aj = ajustarFeriasPelaEscala(rhStatusAlvo.equipe || '', data, dias);
-    if(!aj){ toast('Informe a quantidade de dias de férias.', 'err'); return; }
+    // Férias SEM período é a origem do defeito mais chato do sistema: o rótulo
+    // diz férias, mas nenhuma data existe, então a pessoa continua sendo
+    // cobrada na chamada todo dia. Aqui o período passa a ser obrigatório.
+    if(!aj || !aj.inicio || !aj.fim){
+      toast('Férias exigem início e fim. Informe a data do evento e a quantidade de dias.', 'err');
+      const campo = document.getElementById('rhStatusFeriasDias');
+      if(campo){ campo.style.borderColor = 'var(--gold)'; campo.focus(); }
+      return;
+    }
     if(aj.ajustado && !confirm(
       `Escala ${aj.escala} (letra ${aj.letra}) aplicada:\n\nInício: ${fmtDataPtBr(aj.inicio)}\n` +
       `Último dia: ${fmtDataPtBr(aj.fim)}\nRetorno: ${fmtDataPtBr(aj.retorno)}\n\nConfirmar?`
@@ -10187,10 +10719,10 @@ async function salvarStatusRh(){
     }catch(_){}
   }
   try{
-    await updateDoc(doc(db,'colaboradores', String(rhStatusAlvo.matricula)), dados);
+    await updateDoc(doc(db,'colaboradores', String(rhStatusAlvo.matricula)), carimbar(dados));
     toast('Status atualizado para ' + novo + '.', 'ok');
     fecharModalRhStatus();
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('colaboradores');
   }catch(e){ console.error(e); toast('Erro ao salvar status: ' + (e && e.message ? e.message : e), 'err'); }
 }
 window.salvarStatusRh = salvarStatusRh;
@@ -10218,10 +10750,10 @@ async function salvarNovatoRh(){
     atualizadoEm: serverTimestamp()
   };
   try{
-    await setDoc(doc(db,'colaboradores', String(mat)), dados, {merge:true});
+    await setDoc(doc(db,'colaboradores', String(mat)), carimbar(dados), {merge:true});
     toast('Colaborador cadastrado com status ' + status + '.', 'ok');
     ['rhNovMat','rhNovNome','rhNovContrato','rhNovClass','rhNovCC','rhNovKpi','rhNovCentro','rhNovAdmissao','rhNovDataStatus','rhNovMatTernium','rhNovCpf'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('colaboradores');
   }catch(e){ console.error(e); toast('Erro ao cadastrar: ' + (e && e.message ? e.message : e), 'err'); }
 }
 window.salvarNovatoRh = salvarNovatoRh;
@@ -10468,7 +11000,7 @@ async function definirEquipePai(nomeFilha, nomePai){
       atualizadoEm: serverTimestamp()
     }, {merge:true});
     toast(nomePai ? `"${filha.nome}" agora está dentro de "${nomePai}".` : `"${filha.nome}" voltou a ser equipe de primeiro nível.`, 'ok');
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('equipes');
     renderCtrlArvore();
     return true;
   }catch(e){
@@ -10591,16 +11123,16 @@ async function renomearEquipeCascata(nomeAntigo, nomeNovo, dadosEquipe){
   await setDoc(doc(db,'equipes', nomeNovo), { ...dadosEquipe, nome: nomeNovo, atualizadoEm: serverTimestamp() }, {merge:true});
   // 2) remove o antigo (só depois de o novo existir)
   if(nomeAntigo !== nomeNovo){
-    try{ await deleteDoc(doc(db,'equipes', nomeAntigo)); }catch(_){}
+    try{ await deleteDoc(doc(db,'equipes', nomeAntigo)); }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
     // 3) colaboradores
     for(const c of antigos){
       try{
-        await updateDoc(doc(db,'colaboradores', String(c.matricula)), { equipe: nomeNovo, rastreabilidade: nomeNovo });
+        await updateDoc(doc(db,'colaboradores', String(c.matricula)), { atualizadoEm: serverTimestamp(), equipe: nomeNovo, rastreabilidade: nomeNovo });
       }catch(e){ console.warn('Colaborador não migrado:', c.matricula, e && e.message); }
     }
     // 4) equipes filhas que apontavam para o nome antigo
     for(const f of equipesCache.filter(e=>e.equipePai && normEquipe(e.equipePai)===normEquipe(nomeAntigo))){
-      try{ await setDoc(doc(db,'equipes', f.nome), { equipePai: nomeNovo }, {merge:true}); }catch(_){}
+      try{ await setDoc(doc(db,'equipes', f.nome), { atualizadoEm: serverTimestamp(), equipePai: nomeNovo }, {merge:true}); }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
     }
     // 5) escalas que citavam a equipe
     for(const esc of escalasCache){
@@ -10614,7 +11146,7 @@ async function renomearEquipeCascata(nomeAntigo, nomeNovo, dadosEquipe){
         return { ...l, equipes: eqs };
       });
       if(mudou){
-        try{ await setDoc(doc(db,'escalas', esc.nome), { letras: novas, atualizadoEm: serverTimestamp() }, {merge:true}); }catch(_){}
+        try{ await setDoc(doc(db,'escalas', esc.nome), { letras: novas, atualizadoEm: serverTimestamp() }, {merge:true}); }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
       }
     }
   }
@@ -10654,7 +11186,7 @@ async function salvarEquipeRapida(){
     await renomearEquipeCascata(eq.nome, nomeNovo, dados);
     toast('Equipe atualizada.', 'ok');
     fecharModalEquipeRapida();
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('equipes', 'colaboradores');
     await recarregarEscalas();
     renderCtrlArvore();
     if(typeof renderCtrlEquipes==='function') renderCtrlEquipes();
@@ -10685,7 +11217,7 @@ async function salvarContrato(){
     }, {merge:true});
     toast('Contrato salvo.', 'ok');
     limparFormContrato();
-    const ct = await getDocs(collection(db,'contratos')); contratosCache = ct.docs.map(d=>({id:d.id, ...d.data()}));
+    const ct = await getDocs(collection(db,'contratos')); contratosCache = ct.docs.map(d=>({id:d.id, ...d.data()})); _contratosLidos = true;
     renderCtrlContratos(); atualizarDatalistsControle();
   }catch(e){ console.error(e); toast('Erro ao salvar contrato: '+(e&&e.message?e.message:e), 'err'); }
 }
@@ -10700,7 +11232,7 @@ window.limparFormContrato = limparFormContrato;
 // Toca no contrato -> carrega no formulário para completar/alterar CC, Posição Ternium e PO.
 function editarContrato(nome){
   const c = contratosCache.find(x=>x.nome===nome) || {};
-  const eqRef = equipesCache.find(e=>e.contrato===nome) || {};
+  const eqRef = equipesCache.find(e=>normEquipe(e.contrato)===normEquipe(nome)) || {};
   const set = (id,v)=>{ const el=document.getElementById(id); if(el) el.value = v||''; };
   set('ctrlContratoNome', nome);
   set('ctrlContratoCC', c.ccPadrao || c.centroCusto || eqRef.codContrato || (typeof ccPadraoDoContrato==='function'?ccPadraoDoContrato(nome):''));
@@ -10716,16 +11248,21 @@ function renderCtrlContratos(){
   if(!box) return;
   // une contratos cadastrados + os que aparecem nas equipes
   const mapa = {};
+  // O cruzamento é pela forma NORMALIZADA do nome. Antes era por texto exato:
+  // uma planilha que trouxesse "Preservação" onde o cadastro tem "PRESERVAÇÃO"
+  // fazia a tela mostrar dois contratos e dividir as equipes entre eles.
   contratosCache.forEach(c=>{
-    mapa[c.nome] = { nome:c.nome, cc:c.ccPadrao||c.centroCusto||'', pos:c.posTernium||'', po:c.po||'' };
+    mapa[normEquipe(c.nome)] = { nome:c.nome, cc:c.ccPadrao||c.centroCusto||'', pos:c.posTernium||'', po:c.po||'' };
   });
   equipesCache.forEach(e=>{
-    if(e.contrato && !mapa[e.contrato]) mapa[e.contrato] = { nome:e.contrato, cc:e.codContrato||'', pos:e.posTernium||'', po:'' };
+    const k = normEquipe(e.contrato);
+    if(e.contrato && !mapa[k]) mapa[k] = { nome:e.contrato, cc:e.codContrato||'', pos:e.posTernium||'', po:'' };
   });
   const lista = Object.values(mapa).sort((a,b)=>a.nome.localeCompare(b.nome));
+  renderAvisoContratosFaltando();
   if(!lista.length){ box.innerHTML = `<div class="rank-empty">Nenhum contrato ainda.</div>`; return; }
   box.innerHTML = lista.map(c=>{
-    const nEq = equipesCache.filter(e=>e.contrato===c.nome).length;
+    const nEq = equipesCache.filter(e=>normEquipe(e.contrato)===normEquipe(c.nome)).length;
     const nomeEsc = (c.nome||'').replace(/'/g,"\\'");
     return `<div class="rank-row" style="align-items:center;">
       <div style="flex:1; min-width:0; cursor:pointer;" onclick="editarContrato('${nomeEsc}')">
@@ -10739,6 +11276,91 @@ function renderCtrlContratos(){
   }).join('');
 }
 window.renderCtrlContratos = renderCtrlContratos;
+
+// Contratos que aparecem na tela só porque há equipe apontando para eles.
+// Eles existem para o sistema, mas não têm documento próprio — e por isso
+// ficam sem PO e sem centro de custo padrão, e a posição Ternium acaba
+// preenchida com o próprio nome do contrato.
+let _contratosLidos = false;
+function contratosSoDerivados(){
+  const cadastrados = new Set((contratosCache||[]).map(c=>normEquipe(c.nome)));
+  const achados = new Map();
+  (equipesCache||[]).forEach(e=>{
+    const nome = String(e.contrato || '').trim();
+    if(!nome) return;
+    const k = normEquipe(nome);
+    if(cadastrados.has(k)) return;
+    const atual = achados.get(k) || { nome, cc:'', pos:'', equipes:0 };
+    atual.equipes++;
+    // primeiro valor não vazio encontrado entre as equipes do contrato
+    if(!atual.cc)  atual.cc  = String(e.codContrato || e.centroCusto || '').trim();
+    if(!atual.pos) atual.pos = String(e.posTernium || '').trim();
+    achados.set(k, atual);
+  });
+  return [...achados.values()].sort((a,b)=>a.nome.localeCompare(b.nome));
+}
+window.contratosSoDerivados = contratosSoDerivados;
+
+function renderAvisoContratosFaltando(){
+  const box = document.getElementById('ctrlContratoFaltando');
+  if(!box) return;
+  // Enquanto a coleção de contratos não tiver sido lida, não dá para dizer o
+  // que falta — todo contrato pareceria derivado.
+  if(!_contratosLidos){ box.innerHTML = ''; return; }
+  const faltam = contratosSoDerivados();
+  if(!faltam.length){ box.innerHTML = ''; return; }
+  const ehAdmin = !!(session && session.role === 'admin');
+  box.innerHTML = `
+    <div class="remanejar-hint" style="border-color:rgba(240,192,64,.4);">
+      <b>${faltam.length} contrato(s) aparecem na tela mas não têm cadastro próprio:</b>
+      ${faltam.map(c=>escHtml(c.nome)).join(' · ')}.<br>
+      Eles existem porque há equipes apontando para eles. Sem cadastro ficam sem PO e sem
+      centro de custo padrão, e a posição Ternium fica preenchida com o próprio nome.
+      ${ehAdmin ? `<br><button class="btn btn-primary btn-sm" style="width:100%; margin-top:9px;"
+          onclick="cadastrarContratosFaltando()">＋ Cadastrar os ${faltam.length} contratos que faltam</button>`
+        : '<br><span style="opacity:.8;">Só o administrador pode cadastrá-los.</span>'}
+    </div>`;
+}
+window.renderAvisoContratosFaltando = renderAvisoContratosFaltando;
+
+async function cadastrarContratosFaltando(){
+  if(!session || session.role !== 'admin'){
+    toast('Apenas administradores cadastram contratos.', 'err'); return;
+  }
+  const faltam = contratosSoDerivados();
+  if(!faltam.length){ toast('Nenhum contrato faltando.', 'ok'); return; }
+
+  const linhas = faltam.map(c =>
+    `• ${c.nome} — CC ${c.cc || '(em branco)'} · pos. ${c.pos || '(em branco)'} · ${c.equipes} equipe(s)`
+  ).join('\n');
+  if(!confirm(
+    `Cadastrar ${faltam.length} contrato(s)?\n\n${linhas}\n\n` +
+    `O centro de custo e a posição vêm do que as equipes já trazem. ` +
+    `A PO fica em branco — dá para preencher depois tocando no contrato na lista.`
+  )) return;
+
+  try{
+    const lote = writeBatch(db);
+    faltam.forEach(c => lote.set(doc(db,'contratos', c.nome), {
+      nome: c.nome,
+      ccPadrao: c.cc || '',
+      centroCusto: c.cc || '',
+      posTernium: c.pos || '',
+      po: '',
+      atualizadoEm: serverTimestamp()
+    }, {merge:true}));
+    await lote.commit();
+    await recarregar('contratos');
+    toast(`${faltam.length} contrato(s) cadastrados.`, 'ok');
+    if(typeof renderCtrlContratos === 'function') renderCtrlContratos();
+    renderAvisoContratosFaltando();
+    if(typeof atualizarDatalistsControle === 'function') atualizarDatalistsControle();
+  }catch(e){
+    console.error('Cadastrar contratos:', e);
+    toast('Erro ao cadastrar: ' + mensagemErroFirestore(e, 'contratos'), 'err');
+  }
+}
+window.cadastrarContratosFaltando = cadastrarContratosFaltando;
 
 function sugerirCCporContrato(){
   const contrato = document.getElementById('ctrlEqContrato').value;
@@ -10783,7 +11405,63 @@ function _ctrlEqAplicarModo(){
     nomeEl.style.cursor = editando ? 'not-allowed' : '';
   }
   if(aviso) aviso.style.display = editando ? '' : 'none';
+  // Renomear é operação de administrador: o RH edita a equipe, mas não troca a chave.
+  const box = document.getElementById('ctrlEqRenomearBox');
+  if(box) box.style.display = (editando && session && session.role === 'admin') ? '' : 'none';
 }
+
+// Renomeia a equipe arrastando junto tudo o que aponta para ela: colaboradores,
+// equipes filhas e as escalas. É a operação que faltava — antes só dava para
+// apagar e criar outra, e nesse caminho as pessoas ficavam órfãs.
+async function abrirRenomearEquipe(){
+  if(!session || session.role !== 'admin'){
+    toast('Apenas administradores podem renomear equipes.', 'err'); return;
+  }
+  const antigo = ctrlEqEditandoNome;
+  if(!antigo){ toast('Abra a equipe em edição primeiro.', 'err'); return; }
+  const eq = equipesCache.find(e => normEquipe(e.nome) === normEquipe(antigo));
+  if(!eq){ toast('Equipe não encontrada.', 'err'); return; }
+
+  const novo = (prompt(`Renomear a equipe\n\nDe:  ${antigo}\nPara:`, antigo) || '').trim();
+  if(!novo || novo === antigo) return;
+  if(novo.length > 50){ toast('Nome muito longo (máximo 50 caracteres).', 'err'); return; }
+  if(equipesCache.some(e => normEquipe(e.nome) === normEquipe(novo) && normEquipe(e.nome) !== normEquipe(antigo))){
+    toast('Já existe uma equipe com esse nome.', 'err'); return;
+  }
+
+  const pessoas = (colaboradoresCache||[]).filter(c => normEquipe(c.equipe) === normEquipe(antigo)).length;
+  const filhas  = (equipesCache||[]).filter(e => e.equipePai && normEquipe(e.equipePai) === normEquipe(antigo)).length;
+  const emEscala = (escalasCache||[]).filter(e => (Array.isArray(e.letras)?e.letras:[])
+    .some(l => (l.equipes||[]).some(nm => normEquipe(nm) === normEquipe(antigo)))).length;
+
+  if(!confirm(
+    `Renomear "${antigo}" para "${novo}"?\n\n` +
+    `Vão junto:\n` +
+    `• ${pessoas} colaborador(es)\n` +
+    `• ${filhas} equipe(s) filha(s)\n` +
+    `• ${emEscala} escala(s)\n\n` +
+    `As chamadas já lançadas guardam o nome antigo, como registro histórico do dia — isso é proposital.`
+  )) return;
+
+  const bt = document.getElementById('ctrlEqRenomearBox');
+  if(bt) bt.style.pointerEvents = 'none';
+  try{
+    await renomearEquipeCascata(antigo, novo, eq);
+    ctrlEqEditandoNome = novo;
+    const campo = document.getElementById('ctrlEqNome');
+    if(campo) campo.value = novo;
+    await recarregar('equipes', 'colaboradores', 'escalas');
+    toast(`Equipe renomeada para ${novo}.`, 'ok');
+    if(typeof renderCtrlEquipes === 'function') renderCtrlEquipes();
+    _ctrlEqAplicarModo();
+  }catch(e){
+    console.error('Renomear equipe:', e);
+    toast('Erro ao renomear: ' + mensagemErroFirestore(e, 'equipes'), 'err');
+  }finally{
+    if(bt) bt.style.pointerEvents = 'auto';
+  }
+}
+window.abrirRenomearEquipe = abrirRenomearEquipe;
 
 function novaEquipeControle(){
   ctrlEqModo = 'criar';
@@ -10849,7 +11527,7 @@ async function salvarEquipeControle(){
     toast('Equipe salva.', 'ok');
     ctrlEqModo = null; ctrlEqEditandoNome = null;
     _ctrlEqLimparCampos(); _ctrlEqAplicarModo();
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('equipes');
     atualizarDatalistsControle(); popularSelectsEquipePai();
     abrirPainelEquipe(nome);   // já abre o painel da equipe recém-salva
     renderCtrlEquipes();
@@ -11024,16 +11702,16 @@ async function salvarLiderPeloPainel(){
   }
 
   try{
-    await setDoc(doc(db,'equipes', eq.nome), dados, {merge:true});
+    await setDoc(doc(db,'equipes', eq.nome), carimbar(dados), {merge:true});
     // O vínculo também vale para cada integrante (é o que a chamada usa).
     const membros = colaboradoresCache.filter(c=>normEquipe(c.equipe)===normEquipe(eq.nome));
     if(membros.length){
       const batch = writeBatch(db);
-      membros.forEach(c=> batch.update(doc(db,'colaboradores', String(c.matricula)), { liderMatricula: novoLider || null }));
+      membros.forEach(c=> batch.update(doc(db,'colaboradores', String(c.matricula)), { atualizadoEm: serverTimestamp(), liderMatricula: novoLider || null }));
       await batch.commit();
     }
     toast(tipo==='temporario' ? 'Líder temporário definido.' : 'Líder definido.', 'ok');
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('equipes', 'colaboradores');
     renderPainelEquipe(); renderCtrlEquipes();
   }catch(e){ console.error(e); toast('Erro ao salvar líder: '+(e&&e.message?e.message:e), 'err'); }
 }
@@ -11090,7 +11768,7 @@ async function removerDaEquipePeloControle(matricula){
   if(!c) return;
   if(!confirm(`Remover ${c.nome} de "${equipePainelAtual}"?\n\nEle fica SEM equipe e passa a aparecer em "Mão de obra" para ser realocado. O cadastro dele não é apagado.`)) return;
   try{
-    await updateDoc(doc(db,'colaboradores', String(matricula)), {
+    await updateDoc(doc(db,'colaboradores', String(matricula)), { atualizadoEm: serverTimestamp(),
       equipe: null, rastreabilidade: '', liderMatricula: null, alocacaoTipo: null
     });
     await registrarLogMovimentacao({
@@ -11100,7 +11778,7 @@ async function removerDaEquipePeloControle(matricula){
       data: hojeISOLocal()
     });
     toast(`${(c.nome||'Colaborador').split(' ')[0]} removido da equipe.`, 'ok');
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('colaboradores');
     renderPainelEquipe(); renderCtrlEquipes();
   }catch(e){ console.error(e); toast('Erro ao remover: '+(e&&e.message?e.message:e), 'err'); }
 }
@@ -11273,7 +11951,7 @@ async function salvarColunasPlanilha(){
     ocultas: plnColunas.filter(c=>!c.visivel).map(c=>c.campo)
   };
   try{ localStorage.setItem(PLN_CHAVE_LOCAL, JSON.stringify(dados)); }catch(_){}
-  try{ await setDoc(doc(db,'configuracoes','planilhaEdicao'), dados, {merge:true}); }catch(_){}
+  try{ await setDoc(doc(db,'configuracoes','planilhaEdicao'), dados, {merge:true}); }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
 }
 
 function colunasVisiveis(){ return plnColunas.filter(c=>c.visivel); }
@@ -11886,7 +12564,7 @@ async function confirmarPlanilha(){
 
     for(let i=0; i<escritas.length; i+=400){
       const lote = writeBatch(db);
-      escritas.slice(i, i+400).forEach(x => lote.set(doc(db,'colaboradores', x.mat), x.dados, {merge:true}));
+      escritas.slice(i, i+400).forEach(x => lote.set(doc(db,'colaboradores', x.mat), carimbar(x.dados), {merge:true}));
       await lote.commit();
     }
 
@@ -11910,12 +12588,12 @@ async function confirmarPlanilha(){
         data: (typeof hojeISOLocal==='function'?hojeISOLocal():new Date().toISOString().slice(0,10)),
         timestamp: serverTimestamp()
       });
-    }catch(_){}
+    }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
 
     await salvarColunasPlanilha();
     toast(`Gravado: ${escritas.length} registro(s)${remover.length?` · ${remover.length} removido(s)`:''}.`, 'ok');
 
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('colaboradores');
     carregarDadosPlanilha();
     popularFiltrosPlanilha();
     renderPlanilha();
@@ -11985,8 +12663,11 @@ function diagnosticoEquipes(){
     const filhas = filhasDaEquipe(nome);
     const emEscala = escalasQueCitam(nome);
 
+    // Inativo não pertence mais a equipe nenhuma: equipe que só tem demitido,
+    // INSS ou transferido apontando para ela está vazia de verdade e PODE ser
+    // apagada — era isso que travava a limpeza antes.
     const impedimentos = [];
-    if(cadastros.length) impedimentos.push(`${cadastros.length} cadastro(s) ainda apontam para ela`);
+    if(ativos.length) impedimentos.push(`${ativos.length} cadastro(s) ativo(s) ainda apontam para ela`);
     if(filhas.length)    impedimentos.push(`${filhas.length} equipe(s) filha(s)`);
     if(emEscala.length)  impedimentos.push(`está em escala (${emEscala.join(', ')})`);
 
@@ -12009,13 +12690,14 @@ function diagnosticoEquipes(){
       nome, equipe: e,
       total: cadastros.length, ativos: ativos.length, inativos,
       filhas: filhas.length, emEscala,
-      vazia: cadastros.length === 0,
+      vazia: ativos.length === 0,
       podeExcluir: impedimentos.length === 0,
       impedimentos, avisos
     };
   });
 
-  const semEquipe = colaboradoresCache.filter(c => !String(c.equipe||'').trim());
+  const semEquipe = colaboradoresCache.filter(c =>
+    !String(c.equipe||'').trim() && statusPermiteChamada(c));   // inativo sem equipe é esperado
   return { linhas, semEquipe };
 }
 window.diagnosticoEquipes = diagnosticoEquipes;
@@ -12085,7 +12767,7 @@ async function excluirEquipesSelecionadas(){
     }
     revisaoSelecionadas = new Set();
     toast(`${aptas.length} equipe(s) excluída(s).`, 'ok');
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('equipes');
     renderRevisaoEquipes();
     if(typeof renderCtrlEquipes==='function') renderCtrlEquipes();
     atualizarDatalistsControle();
@@ -12664,7 +13346,7 @@ async function salvarEscala(){
   try{
     // Se o nome mudou durante a edição, o documento antigo é removido.
     if(escalaEditando && escalaEditando !== esc.nome){
-      try{ await deleteDoc(doc(db,'escalas', escalaEditando)); }catch(_){}
+      try{ await deleteDoc(doc(db,'escalas', escalaEditando)); }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
     }
     await setDoc(doc(db,'escalas', esc.nome), {
       ...esc,
@@ -13253,7 +13935,7 @@ async function sincronizarAtributosComEquipes(){
       const upd = camposMovimentacao(d.equipe);
       delete upd.alocadoEm;            // não é uma nova movimentação, é um reparo
       delete upd.alocacaoTipo;
-      batch.update(doc(db,'colaboradores', d.matricula), upd);
+      batch.update(doc(db,'colaboradores', d.matricula), carimbar(upd));
     });
     try{ await batch.commit(); ok += fatia.length; }
     catch(e){ console.error(e); erros.push(e && e.message ? e.message : String(e)); }
@@ -13266,9 +13948,9 @@ async function sincronizarAtributosComEquipes(){
       porMatricula: String(session.matricula||''), porNome: session.nome||'',
       data: hojeISOLocal(), timestamp: serverTimestamp()
     });
-  }catch(_){}
+  }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
 
-  if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+  await recarregar('colaboradores');
   _divergenciasCache = [];
   conferirAtributosEquipes();
   toast(erros.length ? `${ok} corrigido(s), com ${erros.length} erro(s).` : `${ok} colaborador(es) realinhado(s).`, erros.length ? 'err' : 'ok');
@@ -13420,7 +14102,7 @@ async function logExclusao(entidade, identificador, dados){
       data: (typeof hojeISOLocal==='function'?hojeISOLocal():new Date().toISOString().slice(0,10)),
       timestamp: serverTimestamp()
     });
-  }catch(_){}
+  }catch(_){ console.warn('[central] gravação ignorada:', _ && _.message ? _.message : _); }
 }
 
 async function excluirContrato(nome){
@@ -13471,7 +14153,7 @@ async function excluirEquipeControle(nome){
     await logExclusao('equipe', nome, equipesCache.find(e=>normEquipe(e.nome)===normEquipe(nome)));
     await deleteDoc(doc(db,'equipes', nome));
     toast('Equipe excluída.', 'ok');
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('equipes');
     renderCtrlEquipes(); atualizarDatalistsControle();
   }catch(e){ console.error(e); toast('Erro ao excluir: '+(e&&e.message?e.message:e), 'err'); }
 }
@@ -13610,7 +14292,7 @@ async function criarEquipe(){
     toast('Equipe criada.', 'ok');
     ['novaEquipeNome','novaEquipeCc'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
     const selL = document.getElementById('novaEquipeLider'); if(selL) selL.value='';
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('equipes');
     renderAdminEquipes();
   }catch(e){ console.error(e); toast('Erro ao criar equipe: '+(e&&e.message?e.message:e), 'err'); }
 }
@@ -13623,7 +14305,7 @@ function renderAdminEquipes(){
 
   const lista = document.getElementById('listaEquipes');
   lista.innerHTML = equipesCache.map(eq=>{
-    const membrosCount = colaboradoresCache.filter(c=>c.equipe===eq.nome).length;
+    const membrosCount = colaboradoresCache.filter(c=>normEquipe(c.equipe)===normEquipe(eq.nome)).length;
     return `<div class="equipe-card">
       <div class="eq-nome">${eq.nome}</div>
       <div class="eq-meta">Líder: ${rotuloLiderDaEquipe(eq.nome)} · Efetivo: ${membrosCount}</div>
@@ -13817,7 +14499,7 @@ async function processarUploadEfetivo(file){
     // grava colaboradores em lotes
     for(let i=0;i<registros.length;i+=400){
       const batch = writeBatch(db);
-      registros.slice(i,i+400).forEach(d => batch.set(doc(db,'colaboradores', String(d.matricula)), d, {merge:true}));
+      registros.slice(i,i+400).forEach(d => batch.set(doc(db,'colaboradores', String(d.matricula)), carimbar(d), {merge:true}));
       await batch.commit();
     }
     // grava/atualiza equipes COM a correlação (contrato, CC, responsável, gestor, posição).
@@ -13835,7 +14517,7 @@ async function processarUploadEfetivo(file){
       if(eq.posTernium)  docEq.posTernium = eq.posTernium;
       // Só sobrescreve a liderança se a planilha realmente apontar um LÍDER.
       if(lideresPorEquipe[key]){ docEq.liderMatricula = lideresPorEquipe[key]; equipesComLiderDaPlanilha++; }
-      be.set(doc(db,'equipes', eq.nome), docEq, {merge:true});
+      be.set(doc(db,'equipes', eq.nome), carimbar(docEq), {merge:true});
     }
     await be.commit();
 
@@ -13859,7 +14541,7 @@ async function processarUploadEfetivo(file){
         Mostra equipes que ficaram vazias, líderes que mudaram de equipe e quem ficou sem equipe.
       </div>`;
     toast('Base mestre processada com sucesso!', 'ok');
-    if(typeof carregarBaseInicial==='function') await carregarBaseInicial();
+    await recarregar('equipes', 'colaboradores');
   } catch(e){
     console.error(e);
     if(resumo) resumo.innerHTML = `<div class="empty">Erro ao ler a planilha. Confira se as colunas seguem o padrão da BASE.</div>`;
@@ -13898,11 +14580,16 @@ const AREA_PREV_STORAGE_KEY = 'efetivo-coqueria-area-prev-v1';
 // Ordem preferida dos contratos (topo da árvore). Contratos fora desta lista
 // entram ao final automaticamente, então a árvore nunca esconde ninguém.
 const CC_ORDER_PREF = ['PRESERVAÇÃO', 'CABECEIRA', 'VEDAÇÃO', 'PRIMARIA', 'PROJEÇÃO', 'TROCA DE PORTAS'];
+// O nó dos inativos existe na árvore para consulta, mas é sempre o último e
+// NUNCA entra na conta do efetivo — nem nos cartões do topo, nem no total.
+const CC_INATIVOS = 'INATIVOS';
+const ehPessoaInativa = p => !!(p && (p.inativo === true || p.cc === CC_INATIVOS));
 let CC_ORDER = CC_ORDER_PREF.slice();
 function recomputeCCOrder(){
   const presentes = Array.from(new Set((people||[]).map(p => p.cc).filter(Boolean)));
   const ordered = CC_ORDER_PREF.filter(cc => presentes.includes(cc));
-  presentes.forEach(cc => { if(!ordered.includes(cc)) ordered.push(cc); });
+  presentes.forEach(cc => { if(!ordered.includes(cc) && cc !== CC_INATIVOS) ordered.push(cc); });
+  if(presentes.includes(CC_INATIVOS)) ordered.push(CC_INATIVOS);   // sempre por último
   CC_ORDER = ordered.length ? ordered : CC_ORDER_PREF.slice();
 }
 const CC_LABEL = {
@@ -14012,13 +14699,16 @@ function fillSelect(id, opts, allLabel) { id = id.startsWith('ef_')?id:'ef_'+id;
 
 /* -------- Cards -------- */
 function renderCards() {
-  const vis = getVisible();
+  const visTodos = getVisible();
+  // Os cartões e o total falam de EFETIVO. Inativo não é efetivo.
+  const vis = visTodos.filter(p => !ehPessoaInativa(p));
+  const nInativos = visTodos.length - vis.length;
   const wrap = document.getElementById('ef_cardsRow');
   const groups = {};
   CC_ORDER.forEach(cc => groups[cc] = []);
   vis.forEach(p => { if (groups[p.cc] != null) groups[p.cc].push(p); else { groups[p.cc] = groups[p.cc] || []; groups[p.cc].push(p); } });
 
-  const cardsHtml = CC_ORDER.map(cc => {
+  const cardsHtml = CC_ORDER.filter(cc => cc !== CC_INATIVOS).map(cc => {
     const list = groups[cc] || [];
     const diretos = list.filter(p => p.ccTipo === 'DIRETOS').length;
     const indiretos = list.filter(p => p.ccTipo === 'INDIRETOS').length;
@@ -14049,8 +14739,18 @@ function renderCards() {
       </div>
     </div>`;
 
-  wrap.innerHTML = cardsHtml;
-  wrap.style.gridTemplateColumns = 'repeat(6, 1fr)';
+  // Cartão à parte, em cinza: existe para dar o número, não para somar.
+  const cardInativos = nInativos ? `
+    <div class="card ${selectedCC === CC_INATIVOS ? 'active' : ''}" data-cc="${esc(CC_INATIVOS)}"
+         style="--cc-color:#7b93b2; opacity:.85;">
+      <div class="cc-name" style="color:#9fb6d0;">Inativos</div>
+      <div class="cc-count">${nInativos}</div>
+      <div class="cc-label">Fora do efetivo</div>
+      <div class="cc-breakdown"><span>demitidos · INSS · transferidos</span></div>
+    </div>` : '';
+
+  wrap.innerHTML = cardsHtml + cardInativos;
+  wrap.style.gridTemplateColumns = 'repeat(auto-fit, minmax(120px, 1fr))';
 
   wrap.querySelectorAll('.card').forEach(el => {
     el.addEventListener('click', () => {
@@ -14061,7 +14761,9 @@ function renderCards() {
   });
 
   document.getElementById('ef_visCount').textContent = total;
-  document.getElementById('ef_totalCount').textContent = people.length;
+  // Total = efetivo ATIVO. É o número que o Jackson quer enxergar.
+  document.getElementById('ef_totalCount').textContent =
+    (people || []).filter(p => !ehPessoaInativa(p)).length;
 }
 
 /* -------- Tree -------- */
@@ -14127,7 +14829,7 @@ function renderCCNode(cc, ccTree) {
       <div class="node-header" data-drop-target="cc" data-cc="${esc(cc)}">
         <span class="chevron"></span>
         <span class="node-title">${esc(CC_LABEL[cc] || cc)}</span>
-        <span class="node-count">${nEquipes} equipe${nEquipes !== 1 ? 's' : ''} · <b>${total}</b> colab.</span>
+        <span class="node-count">${nEquipes} ${cc === CC_INATIVOS ? 'motivo' : 'equipe'}${nEquipes !== 1 ? 's' : ''} · <b>${total}</b> ${cc === CC_INATIVOS ? 'pessoa(s) · fora do efetivo' : 'colab.'}</span>
       </div>
       <div class="node-children">${children}</div>
     </div>`;
@@ -14404,7 +15106,7 @@ const PERSON_FIELDS = [
   { k: 'dataStatus', label: 'Data Status', type: 'date' },
   { k: 'matTernium', label: 'Mat. Ternium' },
   { k: 'cpf', label: 'CPF' },
-  { k: 'status', label: 'Status', options: ['ATIVO', 'ADMITIDO', 'FÉRIAS', 'AFASTADO', 'DEMITIDO'] }
+  { k: 'status', label: 'Status', options: ['ATIVO', 'ADMITIDO', 'FÉRIAS', 'AFASTADO', 'INSS', 'TRANSFERIDO', 'DEMITIDO'] }
 ];
 
 function openPersonForm(mat) {
@@ -14678,25 +15380,29 @@ function renderResumo() {
   renderAreaCards(vis);
 }
 
-function renderResumoTable(vis) {
+function renderResumoTable(visTodos) {
+  // O Resumo fala de EFETIVO: inativo não entra em nenhuma coluna nem em
+  // nenhum total. Ele existe na árvore para consulta, não para a conta.
+  const vis = (visTodos || []).filter(p => !ehPessoaInativa(p));
+  const CC_ORDER_EF = CC_ORDER.filter(cc => cc !== CC_INATIVOS);
   // Get all distinct GRUPOs from the dataset (not just visible) to keep rows stable
-  const allGrupos = uniq(people.map(p => p.grupo).filter(Boolean)).sort();
+  const allGrupos = uniq(people.filter(p => !ehPessoaInativa(p)).map(p => p.grupo).filter(Boolean)).sort();
   // Cross-tab: grupo x cc -> count
   const real = {}; // real[grupo][cc]
-  allGrupos.forEach(g => { real[g] = {}; CC_ORDER.forEach(cc => real[g][cc] = 0); });
+  allGrupos.forEach(g => { real[g] = {}; CC_ORDER_EF.forEach(cc => real[g][cc] = 0); });
   vis.forEach(p => {
     if (real[p.grupo] && real[p.grupo][p.cc] != null) real[p.grupo][p.cc]++;
   });
 
   // Build totals per CC
-  const ccTotalReal = {}; CC_ORDER.forEach(cc => ccTotalReal[cc] = 0);
-  const ccTotalPrev = {}; CC_ORDER.forEach(cc => ccTotalPrev[cc] = 0);
+  const ccTotalReal = {}; CC_ORDER_EF.forEach(cc => ccTotalReal[cc] = 0);
+  const ccTotalPrev = {}; CC_ORDER_EF.forEach(cc => ccTotalPrev[cc] = 0);
   let grandReal = 0, grandPrev = 0;
 
   // Row per group
   const rowsHtml = allGrupos.map(g => {
     let rowReal = 0, rowPrev = 0;
-    const cells = CC_ORDER.map(cc => {
+    const cells = CC_ORDER_EF.map(cc => {
       const r = real[g][cc] || 0;
       const p = prevValues[`${g}||${cc}`] || 0;
       const d = r - p;
@@ -14723,13 +15429,13 @@ function renderResumoTable(vis) {
   }).join('');
 
   // Header
-  const ccHeaderCells = CC_ORDER.map(cc => `<th class="cc-head" data-cc="${esc(cc)}" colspan="3">${esc(CC_LABEL[cc] || cc)}</th>`).join('');
-  const subCells = CC_ORDER.map(() => `<th>PREV</th><th>REAL</th><th>DIF</th>`).join('');
+  const ccHeaderCells = CC_ORDER_EF.map(cc => `<th class="cc-head" data-cc="${esc(cc)}" colspan="3">${esc(CC_LABEL[cc] || cc)}</th>`).join('');
+  const subCells = CC_ORDER_EF.map(() => `<th>PREV</th><th>REAL</th><th>DIF</th>`).join('');
 
   // Footer (totals)
   const grandD = grandReal - grandPrev;
   const grandDClass = grandD > 0 ? 'pos' : grandD < 0 ? 'neg' : 'zero';
-  const totalCells = CC_ORDER.map(cc => {
+  const totalCells = CC_ORDER_EF.map(cc => {
     const p = ccTotalPrev[cc], r = ccTotalReal[cc], d = r - p;
     const dCls = d > 0 ? 'pos' : d < 0 ? 'neg' : 'zero';
     return `<td>${p}</td><td class="real">${r}</td><td class="dif ${dCls}">${d > 0 ? '+' + d : d}</td>`;

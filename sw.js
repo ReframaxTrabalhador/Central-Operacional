@@ -1,33 +1,63 @@
 /* ============================================================================
    Service Worker — REFRAMAX Central Operacional (PWA)
-   Versão do app: central_51 (RH/Férias · Escalas + calendário visual ·
-   Reset de senha aprovado · Falta justificada · Escopo de liderança)
+   Versão do app: central_60
+   (Inativos fora do efetivo · renomear equipe · diagnóstico da base ·
+    férias com período obrigatório · escala administrativa padrão)
 
    ONDE PUBLICAR
-   Este arquivo precisa ficar no MESMO diretório do HTML do app (o mesmo lugar
-   onde está o central_30.html / index.html). No GitHub Pages, se o app abre em
-   https://usuario.github.io/repo/, o sw.js tem que estar em .../repo/sw.js.
+   Este arquivo precisa ficar no MESMO diretório do HTML do app. No GitHub
+   Pages, se o app abre em https://usuario.github.io/repo/, o sw.js tem que
+   estar em .../repo/sw.js.
 
-   IMPORTANTE A CADA PUBLICAÇÃO
-   Suba o número em CACHE (central-v5 -> central-v6 -> ...). É isso que apaga o
-   cache antigo e força todo mundo a receber a versão nova. Se o número não
-   mudar, o navegador pode continuar servindo arquivos estáticos antigos.
+   ---------------------------------------------------------------------------
+   O QUE O NÚMERO EM `CACHE` FAZ — E O QUE ELE NÃO FAZ
 
+   Correção importante, porque isto costuma ser mal entendido:
+
+   O HTML do app é servido com REDE PRIMEIRO (veja a estratégia abaixo). Ou
+   seja: publicar um HTML novo JÁ CHEGA nos usuários conectados, mesmo que o
+   número aqui não mude. O cache do HTML é só o que sobra para abrir offline.
+
+   O que subir o número realmente faz:
+     • apaga o cache antigo inteiro — inclusive bibliotecas e fontes guardadas
+       e a cópia offline do HTML velho;
+     • e, principalmente, MUDA ESTE ARQUIVO. O navegador só instala um service
+       worker novo quando o sw.js muda em bytes. É essa troca que dispara o
+       ciclo "instalar → assumir → recarregar a página" nos aparelhos que já
+       estão com o app aberto.
+
+   Então: subir o número continua sendo a prática certa a cada publicação,
+   mas não é o que faz a versão chegar. Isso quem faz é a estratégia de rede.
+
+   ---------------------------------------------------------------------------
+   ATENÇÃO AO NOME DO ARQUIVO HTML — ISTO SIM BARRA A ATUALIZAÇÃO
+
+   Se o app for publicado com um nome novo a cada versão (central_59.html,
+   central_60.html…), cada versão é um ENDEREÇO DIFERENTE. Quem instalou o
+   aplicativo apontando para central_58.html continua abrindo central_58.html
+   para sempre: nenhum service worker resolve isso, porque não há atualização
+   de uma página — há outra página.
+
+   Publique sempre como `index.html` (ou outro nome fixo) no mesmo endereço.
+   Guarde o número da versão dentro do arquivo, não no nome dele.
+
+   ---------------------------------------------------------------------------
    ESTRATÉGIA
    - HTML e navegações: REDE PRIMEIRO, ignorando o cache HTTP do navegador.
      O usuário sempre abre a versão publicada mais recente. Sem rede, cai para
      a última versão guardada.
-   - Firebase / Firestore / Auth: NUNCA intercepta. Dado é dado — sempre rede.
+   - Firebase / Firestore / Auth / Storage: NUNCA intercepta. Dado é dado —
+     sempre rede.
    - Bibliotecas e fontes (cdnjs, Google Fonts, SDK do Firebase no gstatic):
      cache primeiro, atualizando em segundo plano. São arquivos versionados,
      então guardar é seguro e o app abre rápido (e funciona offline).
    ========================================================================== */
 
-const CACHE = 'central-v22';
+const CACHE = 'central-v26';
 
 /* Casca mínima pré-carregada na instalação: garante que o app abra offline
    já no primeiro uso. Falha aqui não pode impedir a instalação do SW. */
-const PRECACHE = ['./'];
+const PRECACHE = ['./', './index.html'];
 
 /* ---------------------------------------------------------------------------
    Hosts que NUNCA podem ser interceptados: são chamadas de DADOS (leitura,
@@ -42,6 +72,8 @@ function ehChamadaDeDados(url) {
   if (/(^|\.)firestore\.googleapis\.com$/.test(h)) return true;
   if (/(^|\.)firebasestorage\.googleapis\.com$/.test(h)) return true;
   if (/(^|\.)firebasedatabase\.app$/.test(h)) return true;
+  // Bucket novo do Storage (projeto chamadas-39d18 usa .firebasestorage.app).
+  if (/(^|\.)firebasestorage\.app$/.test(h)) return true;
   // Rede de segurança: qualquer outra API do Google que não seja as fontes.
   if (/googleapis\.com$/.test(h) && h !== 'fonts.googleapis.com') return true;
   return false;
@@ -74,11 +106,30 @@ function podeGuardar(res) {
     && (res.type === 'basic' || res.type === 'cors' || res.type === 'default');
 }
 
+/* Última cópia de HTML guardada, qualquer que seja o nome do arquivo.
+   Serve de rede de segurança para o modo offline quando o app foi publicado
+   com nome versionado e a chave './' não existe no cache. */
+async function qualquerHTMLGuardado(cache) {
+  try {
+    const chaves = await cache.keys();
+    for (const req of chaves) {
+      if (/\.html?$/i.test(new URL(req.url).pathname)) {
+        const r = await cache.match(req);
+        if (r) return r;
+      }
+    }
+  } catch (_) { /* sem cache utilizável */ }
+  return null;
+}
+
 /* ============================ INSTALAÇÃO ================================== */
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => c.addAll(PRECACHE).catch(() => {}))   // pré-carga é bônus, não requisito
+      .then(c => Promise.all(
+        // Cada item é bônus: um 404 em qualquer um não pode derrubar a instalação.
+        PRECACHE.map(u => c.add(u).catch(() => {}))
+      ))
       .catch(() => {})
       .then(() => self.skipWaiting())                  // versão nova assume sem esperar
   );
@@ -110,6 +161,10 @@ self.addEventListener('message', (e) => {
   }
 
   // Utilitário: descobrir qual versão está ativa (útil para depurar publicação).
+  // No console do navegador:
+  //   const c = new MessageChannel();
+  //   c.port1.onmessage = m => console.log(m.data);
+  //   navigator.serviceWorker.controller.postMessage('GET_VERSION', [c.port2]);
   if (dado === 'GET_VERSION' || (dado && dado.type === 'GET_VERSION')) {
     const porta = e.ports && e.ports[0];
     if (porta) porta.postMessage({ cache: CACHE });
@@ -178,6 +233,9 @@ self.addEventListener('fetch', (e) => {
         if (doCache) return doCache;
         const raiz = await caches.match('./');
         if (raiz) return raiz;
+        const cache = await caches.open(CACHE);
+        const qualquer = await qualquerHTMLGuardado(cache);
+        if (qualquer) return qualquer;
         return new Response(
           '<!doctype html><meta charset="utf-8">' +
           '<title>Central — offline</title>' +

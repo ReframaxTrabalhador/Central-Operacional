@@ -1,6 +1,6 @@
 /* ============================================================================
    Service Worker — REFRAMAX Central Operacional (PWA)
-   Versão do app: central_60
+   Versão do app: central_62
    (Inativos fora do efetivo · renomear equipe · diagnóstico da base ·
     férias com período obrigatório · escala administrativa padrão)
 
@@ -33,7 +33,7 @@
    ATENÇÃO AO NOME DO ARQUIVO HTML — ISTO SIM BARRA A ATUALIZAÇÃO
 
    Se o app for publicado com um nome novo a cada versão (central_59.html,
-   central_60.html…), cada versão é um ENDEREÇO DIFERENTE. Quem instalou o
+   central_62.html…), cada versão é um ENDEREÇO DIFERENTE. Quem instalou o
    aplicativo apontando para central_58.html continua abrindo central_58.html
    para sempre: nenhum service worker resolve isso, porque não há atualização
    de uma página — há outra página.
@@ -53,7 +53,7 @@
      então guardar é seguro e o app abre rápido (e funciona offline).
    ========================================================================== */
 
-const CACHE = 'central-v26';
+const CACHE = 'central-v27';
 
 /* Casca mínima pré-carregada na instalação: garante que o app abra offline
    já no primeiro uso. Falha aqui não pode impedir a instalação do SW. */

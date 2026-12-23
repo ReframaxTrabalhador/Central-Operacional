@@ -1565,7 +1565,9 @@ details.ajuda .aj-corpo b{color:var(--text-1);}
 .aviso-data-antiga .btn{flex:0 0 auto; background:var(--gold); color:#221a00; font-weight:700;}
 
 /* ===================== MÓDULO CALENDÁRIO ===================== */
-.cal-barra{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+.cal-barra{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;}
+.cal-barra #calEscalaFiltro{flex:1 1 170px; min-width:0;}
+.cal-barra .cb-quebra{display:none;}
 .cal-barra .cb-nav{width:34px; height:34px; flex:none; border-radius:9px; border:1px solid var(--line);
   background:var(--bg-2); color:var(--text-1); font-size:15px; cursor:pointer; line-height:1;}
 .cal-barra .cb-nav:hover{border-color:var(--cyan); color:var(--cyan);}
@@ -1593,10 +1595,41 @@ details.ajuda .aj-corpo b{color:var(--text-1);}
 .cal-dia.feriado{background:rgba(167,139,250,.16); border-color:rgba(167,139,250,.55);}
 .cal-dia.feriado .cd-n{color:#c4b1ff;}
 .cal-dia.hoje{outline:2px solid var(--cyan); outline-offset:-2px;}
-.cal-dia .cd-letras{display:flex; flex-wrap:wrap; gap:1px; justify-content:center; margin-top:1px;}
-.cal-dia .cd-l{font-size:8.5px; font-weight:800; line-height:1.35; min-width:11px; padding:0 2px; border-radius:3px;
+.cal-dia .cd-letras{display:flex; flex-wrap:wrap; gap:2px; justify-content:center; margin-top:2px;}
+.cal-dia .cd-l{font-size:8.5px; font-weight:800; line-height:1.35; min-width:12px; padding:0 2px; border-radius:3px;
   letter-spacing:.02em; background:rgba(255,255,255,.08); color:var(--text-2); max-width:100%;
-  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center;}
+  overflow:hidden; white-space:nowrap; text-align:center; font-style:normal;}
+/* A etiqueta carrega a inicial e o nome; só uma das duas aparece por vez. */
+.cal-dia .cd-l .cl-nome{display:none; font-style:normal;}
+.cal-dia .cd-l.cd-mais{background:rgba(255,255,255,.07); color:var(--text-2); font-weight:700;}
+.cal-dia .cd-l .cl-ini{font-weight:800;}
+.cal-mes.grande .cal-dia .cd-l .cl-nome{display:inline;}
+.cal-mes.grande .cal-dia .cd-l .cl-ini{display:none;}
+
+/* Ponto do feriado: marca o dia sem ocupar linha. */
+.cal-dia .cd-ponto{position:absolute; top:3px; right:3px; width:5px; height:5px; border-radius:50%;
+  background:#c4b1ff; box-shadow:0 0 5px rgba(167,139,250,.9);}
+.cal-mes.grande .cal-dia .cd-ponto{top:6px; right:6px; width:6px; height:6px;}
+
+/* Legenda das turmas: decodifica as iniciais. */
+.cal-turmas{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-bottom:12px;
+  background:var(--bg-1); border:1px solid var(--line); border-radius:12px; padding:9px 12px;}
+.cal-turmas .ct-rot{font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--text-2); margin-right:2px;}
+.cal-turmas .lt-item{display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--text-1); font-weight:600;}
+.cal-turmas .lt-item b{width:17px; height:17px; border-radius:5px; display:inline-flex; align-items:center;
+  justify-content:center; font-size:10px; font-weight:800; flex:none;}
+.cal-turmas .lt-item i{font-style:normal; font-size:10px; color:var(--text-2); font-weight:400;}
+/* Só aparece onde o aviso faz sentido: na tela estreita. */
+.dica-movel{display:none; flex:1 1 100%; font-size:10.5px; color:var(--gold); font-weight:400; line-height:1.4;}
+
+/* Feriados do mês, abaixo do calendário. */
+.cal-feriados{margin-top:14px; background:var(--bg-1); border:1px solid var(--line); border-radius:12px; padding:10px 12px;}
+.cal-feriados .cf-rot{font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--text-2); margin-bottom:6px;}
+.cal-feriados .cf-linha{display:flex; align-items:baseline; gap:10px; padding:4px 0; border-bottom:1px dashed var(--line);}
+.cal-feriados .cf-linha:last-child{border-bottom:none;}
+.cal-feriados .cf-d{font-family:'Barlow Condensed'; font-weight:800; font-size:15px; color:#c4b1ff; min-width:20px;}
+.cal-feriados .cf-n{flex:1; min-width:0; font-size:12.5px; color:var(--text-1);}
+.cal-feriados .cf-t{font-size:9.5px; color:var(--text-2); text-transform:uppercase; letter-spacing:.04em;}
 .cal-dia .cd-l.c-amarela{background:rgba(240,192,64,.22); color:#f0c040;}
 .cal-dia .cd-l.c-azul{background:rgba(0,150,255,.22); color:#6cc4ff;}
 .cal-dia .cd-l.c-verde{background:rgba(61,232,160,.20); color:#3de8a0;}
@@ -1625,12 +1658,68 @@ details.ajuda .aj-corpo b{color:var(--text-1);}
 .fer-linha .fl-nome{flex:1; min-width:0; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .fer-linha .fl-tipo{font-size:10px; color:var(--text-2); text-transform:uppercase; letter-spacing:.04em;}
 @media (max-width:520px){
+  /* ---- CALENDÁRIO NO CELULAR ----
+     O que estragava a leitura era a etiqueta: "AMARELA" não cabe num
+     quadradinho de 40px e virava "A…", "VE…", "B…" empilhados, com o dia
+     esticado para três linhas. Agora o dia mostra só a INICIAL colorida,
+     lado a lado, e o nome inteiro mora na legenda de turmas, no alto. O
+     nome do feriado saiu de dentro da célula (virou um ponto roxo) e foi
+     para a lista embaixo do mês. */
   .cal-ano{grid-template-columns:1fr 1fr; gap:8px;}
-  .cal-mes{padding:8px;}
-  .cal-dia{min-height:26px;}
+  .cal-mes{padding:8px 7px;}
+  .cal-mes .cmz-tit{font-size:14px; margin-bottom:6px;}
+  .cal-mes .cmz-tit span{font-size:9px;}
+  .cal-grade{gap:2px;}
+  .cal-cab{font-size:8.5px; padding-bottom:2px;}
+  .cal-dia{min-height:30px; padding:2px 1px 3px;}
   .cal-dia .cd-n{font-size:11.5px;}
-  .cal-dia .cd-l{font-size:6.5px;}
-  .cal-mes.grande .cal-dia{min-height:58px;}
+  /* ---- ANO INTEIRO NO CELULAR ----
+     Com dois meses lado a lado numa tela de 412px, cada dia fica com uns
+     22px de largura. Não cabe marca de turma nenhuma ali: quatro etiquetas
+     viravam recortes de letra, pior do que não mostrar. Então, no celular,
+     o ano inteiro é o que um calendário de parede é — dia, fim de semana e
+     feriado — e as turmas aparecem ao abrir o mês, onde há espaço para
+     elas. Em tablet e computador nada muda. */
+  .cal-mes:not(.grande) .cal-dia .cd-letras{display:none;}
+  .cal-mes:not(.grande) .cal-dia{min-height:26px; display:flex; align-items:center; justify-content:center;}
+  .cal-mes:not(.grande) .cal-dia .cd-n{font-size:12.5px;}
+  .cal-mes.grande .cal-dia .cd-letras{flex-wrap:wrap;}
+  .dica-movel{display:inline;}
+  .cal-dia .cd-ponto{top:2px; right:2px; width:4px; height:4px;}
+
+  /* Mês aberto: a inicial continua valendo — o nome está na legenda. */
+  .cal-mes.grande{padding:10px 8px;}
+  .cal-mes.grande .cmz-tit{font-size:18px;}
+  .cal-mes.grande .cal-dia{min-height:50px; padding:4px 3px;}
+  .cal-mes.grande .cal-dia .cd-n{font-size:14px;}
+  .cal-mes.grande .cal-dia .cd-l{font-size:9.5px; min-width:14px; padding:0 2px; border-radius:4px;}
+  .cal-mes.grande .cal-dia .cd-l .cl-nome{display:none;}
+  .cal-mes.grande .cal-dia .cd-l .cl-ini{display:inline;}
+  .cal-mes.grande .cal-dia .cd-fer{display:none;}
+  .cal-mes.grande .cal-dia .cd-letras{justify-content:flex-start; gap:2px; margin-top:3px;}
+  .cal-mes.grande .cal-cab{font-size:10px;}
+
+  .cal-turmas{gap:5px 9px; padding:8px 10px; margin-bottom:10px;}
+  .cal-turmas .lt-item{font-size:11px;}
+  .cal-turmas .lt-item i{display:none;}   /* o nome da escala sai: cabe no toque */
+  .cal-legenda{font-size:10.5px; gap:8px;}
+  .cal-barra{gap:6px;}
+  .cal-barra .cb-ano{font-size:22px; min-width:62px;}
+  /* Linha 1: o ano. Linha 2: escala + imprimir. Sem a quebra, o botão
+     sobrava sozinho numa terceira linha. */
+  .cal-barra .cb-quebra{display:block; flex:1 1 100%; height:0;}
+  .cal-barra #calEscalaFiltro{flex:1 1 0; min-width:120px;}
+  .cal-barra .btn{flex:0 0 auto;}
+  #calDicaLetras{display:none;}
+  .cal-meses{gap:4px;}
+  .cal-meses .cm{padding:6px 9px; font-size:10.5px;}
+}
+
+/* Tela média (tablet retrato, celular deitado): o mês aberto já comporta o
+   nome inteiro da turma. */
+@media (min-width:521px) and (max-width:900px){
+  .cal-ano{grid-template-columns:repeat(2,1fr);}
+  .cal-mes.grande .cal-dia{min-height:66px;}
 }
 .escala-calendario{display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-top:10px;}
 .escala-dia{border:1px solid var(--line); border-radius:7px; padding:5px 2px; text-align:center; font-size:10px; background:var(--bg-2);}
@@ -2416,6 +2505,7 @@ details.ajuda .aj-corpo b{color:var(--text-1);}
         <button class="cb-nav" title="Ano anterior" onclick="calAndarAno(-1)">‹</button>
         <div class="cb-ano" id="calAno">—</div>
         <button class="cb-nav" title="Próximo ano" onclick="calAndarAno(1)">›</button>
+        <span class="cb-quebra"></span>
         <select id="calEscalaFiltro" onchange="renderCalendario()"
                 style="background:var(--bg-2); border:1px solid var(--line); color:var(--text-1); border-radius:9px; padding:8px 10px; font-size:12.5px;">
           <option value="">Todas as escalas</option>
@@ -4989,7 +5079,11 @@ window.irParaChamadaDoDia = irParaChamadaDoDia;
 let feriadosCache = [];
 let _feriadosLidos = false;
 let calAnoAtual = new Date().getFullYear();
-let calMesAtual = null;          // null = ano inteiro
+// No computador faz sentido abrir o ano inteiro: os 12 meses cabem lado a
+// lado. No celular, não — seriam doze telas de rolagem até achar hoje. Lá o
+// calendário abre no MÊS CORRENTE, e o ano inteiro fica a um toque.
+let calMesAtual = (typeof window !== 'undefined' && window.innerWidth < 760)
+  ? new Date().getMonth() : null;
 
 const CAL_MESES_LABEL = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
                          'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -5049,6 +5143,43 @@ function _classeDaTag(tag){
 
 function _diasDoMes(ano, mes){ return new Date(ano, mes+1, 0).getDate(); }
 
+// ---------------------------------------------------------------
+// UMA LETRA POR TURMA, E SEM REPETIR
+// ---------------------------------------------------------------
+// No quadradinho do dia cabe um caractere. A inicial crua não serve: AZUL e
+// AMARELA começam com A, VERDE e VERMELHA com V — duas turmas diferentes
+// viravam a mesma marca. Então a letra é escolhida assim: tenta a inicial;
+// se já foi usada, anda para a próxima letra do próprio nome (AZUL -> Z,
+// VERMELHA -> E); e só se acabarem as letras é que entra um número.
+// A legenda no alto diz qual letra é qual turma.
+let _calLetras = new Map();
+
+function _chaveTurma(t){ return String(t.escala||'') + '||' + String(t.tag||''); }
+
+function _montarLetrasDasTurmas(turmas){
+  const mapa = new Map(), usadas = new Set();
+  const limpo = txt => String(txt||'').toUpperCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]/g,'');
+  // Ordem estável: a mesma turma recebe sempre a mesma letra.
+  turmas.slice().sort((a,b)=>_chaveTurma(a).localeCompare(_chaveTurma(b))).forEach(t=>{
+    const nome = limpo(t.tag) || '?';
+    let letra = '';
+    for(const c of nome){ if(!usadas.has(c)){ letra = c; break; } }
+    if(!letra){
+      for(let n=1; n<=9; n++){ if(!usadas.has(String(n))){ letra = String(n); break; } }
+    }
+    if(!letra) letra = nome.charAt(0) || '?';
+    usadas.add(letra);
+    mapa.set(_chaveTurma(t), letra);
+  });
+  return mapa;
+}
+
+function _letraDaTurma(t){
+  return _calLetras.get(_chaveTurma(t)) ||
+    String(t.tag||'?').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').charAt(0) || '?';
+}
+
 function _celulaDia(ano, mes, dia, filtro, grande){
   const iso = `${ano}-${String(mes+1).padStart(2,'0')}-${String(dia).padStart(2,'0')}`;
   const d = new Date(iso + 'T00:00:00');
@@ -5058,20 +5189,79 @@ function _celulaDia(ano, mes, dia, filtro, grande){
   const turmas = turmasQueTrabalhamNaData(iso, filtro);
   // No ANO inteiro o dia tem a largura de um polegar: cabe a INICIAL da turma,
   // na cor dela. No mês aberto cabe o nome inteiro — e é lá que se confere.
-  const letras = turmas.map(t => {
+  // A etiqueta leva SEMPRE as duas formas — a inicial e o nome inteiro — e
+  // quem escolhe é o CSS, conforme o espaço. No celular não existe espaço
+  // para "AMARELA" dentro de um quadradinho de 40px: o que cabe é o "A", e
+  // o nome fica na legenda de turmas, logo acima do calendário.
+  // No ANO inteiro o dia é um quadradinho: entram no máximo 4 marcas, e o
+  // resto vira "+N" (com os nomes na dica). No mês aberto entram todas.
+  const LIMITE = grande ? 99 : 4;
+  const mostrar = turmas.slice(0, LIMITE);
+  const sobra = turmas.length - mostrar.length;
+  let letras = mostrar.map(t => {
     const dica = escHtml(t.escala + ' · ' + t.tag + (t.horario ? ' · ' + t.horario : ''));
-    const texto = grande ? escHtml(t.tag) : escHtml(String(t.tag||'?').trim().charAt(0).toUpperCase());
-    return `<span class="cd-l${_classeDaTag(t.tag)}" title="${dica}">${texto}</span>`;
+    const ini = escHtml(_letraDaTurma(t));
+    return `<span class="cd-l${_classeDaTag(t.tag)}" title="${dica}"><b class="cl-ini">${ini}</b><i class="cl-nome">${escHtml(t.tag)}</i></span>`;
   }).join('');
+  if(sobra > 0){
+    const resto = turmas.slice(LIMITE).map(t=>t.tag).join(', ');
+    letras += `<span class="cd-l cd-mais" title="${escHtml('Também: ' + resto)}">+${sobra}</span>`;
+  }
   const classes = ['cal-dia'];
   if(fer) classes.push('feriado'); else if(fds) classes.push('fds');
   if(hoje) classes.push('hoje');
-  const tituloFer = (fer && grande)
-    ? `<div class="cd-fer" title="${escHtml(fer.nome||'Feriado')}">${escHtml(fer.nome||'Feriado')}</div>` : '';
+  // O nome do feriado dentro da célula estoura a linha inteira no celular
+  // ("Confraternização Universal" vira quatro linhas e o mês inteiro
+  // desanda). Então: ponto roxo sempre, nome por extenso só onde cabe, e a
+  // lista dos feriados do mês logo abaixo do calendário.
+  const tituloFer = fer
+    ? `<span class="cd-ponto" title="${escHtml(fer.nome||'Feriado')}"></span>`
+      + (grande ? `<div class="cd-fer">${escHtml(fer.nome||'Feriado')}</div>` : '')
+    : '';
   return `<div class="${classes.join(' ')}" title="${escHtml(fmtDataPtBr(iso) + (fer ? ' · ' + (fer.nome||'Feriado') : ''))}">
     <span class="cd-n">${dia}</span>${tituloFer}
     ${letras ? `<div class="cd-letras">${letras}</div>` : ''}
   </div>`;
+}
+
+// As turmas que aparecem no período mostrado, para a legenda. Sem ela, a
+// inicial no celular seria charada: "A" pode ser AMARELA ou AZUL.
+function _turmasDoPeriodo(ano, mes, filtro){
+  const vistas = new Map();
+  const meses = (mes === null || mes === undefined) ? [...Array(12).keys()] : [mes];
+  meses.forEach(m => {
+    const total = _diasDoMes(ano, m);
+    for(let dia=1; dia<=total; dia++){
+      const iso = `${ano}-${String(m+1).padStart(2,'0')}-${String(dia).padStart(2,'0')}`;
+      turmasQueTrabalhamNaData(iso, filtro).forEach(t => {
+        const chave = t.escala + '||' + t.tag;
+        if(!vistas.has(chave)) vistas.set(chave, t);
+      });
+      if(vistas.size > 24) return;
+    }
+  });
+  return [...vistas.values()];
+}
+
+function _legendaTurmasHtml(ano, mes, filtro){
+  const turmas = _turmasDoPeriodo(ano, mes, filtro);
+  if(!turmas.length) return '';
+  // No ano inteiro, o celular não mostra as marcas (não cabem). O aviso
+  // existe para o usuário saber onde encontrá-las — e some no computador,
+  // onde elas aparecem normalmente.
+  const avisoMovel = (mes === null || mes === undefined)
+    ? `<span class="dica-movel">Toque num mês acima para ver as turmas dia a dia.</span>` : '';
+  const itens = turmas.map(t => {
+    const ini = escHtml(_letraDaTurma(t));
+    const nome = String(t.tag||'').trim().toUpperCase();
+    // "X  X" não ajuda ninguém: quando a letra já é o nome da turma, o nome
+    // não se repete — fica só a letra e a escala de onde ela vem.
+    const rotulo = (nome === ini) ? '' : escHtml(t.tag);
+    return `<span class="lt-item" title="${escHtml(t.escala)}">
+      <b class="cd-l${_classeDaTag(t.tag)}">${ini}</b>${rotulo}
+      <i>${escHtml(t.escala)}</i></span>`;
+  }).join('');
+  return `<div class="cal-turmas"><div class="ct-rot">Turmas</div>${itens}${avisoMovel}</div>`;
 }
 
 function _mesHtml(ano, mes, filtro, grande){
@@ -5084,6 +5274,28 @@ function _mesHtml(ano, mes, filtro, grande){
   return `<div class="cal-mes${grande?' grande':''}">
     <div class="cmz-tit" onclick="calEscolherMes(${grande?'null':mes})">${CAL_MESES_LABEL[mes]}<span>${nFer ? nFer + ' feriado' + (nFer>1?'s':'') : ''}</span></div>
     <div class="cal-grade">${celulas}</div>
+  </div>`;
+}
+
+// Lista dos feriados do mês, abaixo do calendário. É o que permite tirar o
+// nome de dentro do quadradinho sem perder a informação.
+function _feriadosDoMesHtml(ano, mes){
+  const prefixo = `${ano}-${String(mes+1).padStart(2,'0')}`;
+  const doMes = (feriadosCache||[])
+    .filter(f => String(f.data||f.id||'').slice(0,7) === prefixo)
+    .sort((a,b)=>String(a.data||a.id).localeCompare(String(b.data||b.id)));
+  if(!doMes.length) return '';
+  return `<div class="cal-feriados">
+    <div class="cf-rot">Feriados de ${CAL_MESES_LABEL[mes].toLowerCase()}</div>
+    ${doMes.map(f=>{
+      const iso = String(f.data||f.id).slice(0,10);
+      const dia = new Date(iso+'T00:00:00');
+      return `<div class="cf-linha">
+        <span class="cf-d">${String(dia.getDate()).padStart(2,'0')}</span>
+        <span class="cf-n">${escHtml(f.nome||'Feriado')}</span>
+        <span class="cf-t">${escHtml(f.tipo||'')}</span>
+      </div>`;
+    }).join('')}
   </div>`;
 }
 
@@ -5125,17 +5337,21 @@ function renderCalendario(){
   const dica = document.getElementById('calDicaLetras');
   if(dica){
     dica.textContent = (escalasCache||[]).length
-      ? (calMesAtual === null
-          ? 'Abaixo de cada dia, a INICIAL das turmas que trabalham nele (passe o mouse para ver o nome). Abra um mês para ver os nomes por extenso.'
-          : 'Abaixo de cada dia, as turmas que trabalham nele.')
+      ? 'Abaixo de cada dia, as turmas que trabalham nele — pela inicial, na cor da turma. A legenda acima diz quem é quem.'
       : 'Nenhuma escala cadastrada: o calendário mostra apenas feriados e fins de semana.';
   }
 
+  // As letras são decididas UMA vez por desenho, sobre todas as turmas do
+  // período — é o que garante que a mesma turma tenha a mesma letra em
+  // janeiro e em dezembro, e que duas turmas nunca dividam a mesma.
+  _calLetras = _montarLetrasDasTurmas(_turmasDoPeriodo(calAnoAtual, calMesAtual, filtro));
+  const legenda = _legendaTurmasHtml(calAnoAtual, calMesAtual, filtro);
   if(calMesAtual === null){
-    corpo.innerHTML = `<div class="cal-ano">${
+    corpo.innerHTML = legenda + `<div class="cal-ano">${
       CAL_MESES_LABEL.map((_,i)=>_mesHtml(calAnoAtual, i, filtro, false)).join('')}</div>`;
   } else {
-    corpo.innerHTML = _mesHtml(calAnoAtual, calMesAtual, filtro, true);
+    corpo.innerHTML = legenda + _mesHtml(calAnoAtual, calMesAtual, filtro, true)
+      + _feriadosDoMesHtml(calAnoAtual, calMesAtual);
   }
 }
 window.renderCalendario = renderCalendario;

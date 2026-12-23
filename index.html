@@ -430,12 +430,39 @@ h1,h2,h3,.disp{font-family:'Barlow Condensed', sans-serif; font-weight:700; lett
 .rank-val.v-cyan{color:var(--cyan);}
 .rank-empty{color:var(--text-2); font-size:12px; font-style:italic; text-align:center; padding:8px 0;}
 
+/* Barra de data do dashboard: o painel deixou de ser "hoje" e passou a ser
+   "a data que você escolher". */
+.dash-barra{display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  background:var(--bg-1); border:1px solid var(--line); border-radius:14px;
+  padding:10px 12px; margin-bottom:14px;}
+.dash-barra .db-rot{font-size:10.5px; color:var(--text-2); text-transform:uppercase; letter-spacing:.08em;}
+.dash-barra input[type=date]{background:var(--bg-2); border:1px solid var(--line); color:var(--text-1);
+  border-radius:9px; padding:8px 10px; font-size:13px; font-family:inherit; min-width:150px;}
+.dash-barra .db-nav{width:34px; height:34px; flex:none; border-radius:9px; border:1px solid var(--line);
+  background:var(--bg-2); color:var(--text-1); font-size:15px; cursor:pointer; line-height:1;}
+.dash-barra .db-nav:hover{border-color:var(--cyan); color:var(--cyan);}
+.dash-barra .db-hoje{margin-left:auto;}
+.dash-barra .db-sel{font-size:12px; color:var(--cyan); font-weight:600; letter-spacing:.02em;}
+.dash-barra .db-aviso{flex:1 1 100%; font-size:11px; color:var(--gold);}
+
+/* Painel em duas colunas em tela grande: os rankings deixam de ser uma fila
+   infinita de cartões e passam a caber na mesma dobra. */
+.dash-colunas{display:grid; grid-template-columns:1fr; gap:14px;}
+@media (min-width:1100px){
+  .dash-colunas{grid-template-columns:1fr 1fr;}
+  .dash-grid{grid-template-columns:repeat(3,1fr);}
+  .dash-cabeca{display:grid; grid-template-columns:minmax(220px,0.9fr) 2fr; gap:14px; align-items:stretch;}
+  .dash-cabeca .dash-hero{margin-bottom:0; display:flex; flex-direction:column; justify-content:center;}
+  .dash-cabeca .dash-grid{margin-bottom:0;}
+}
 .dash-hero{
   background:linear-gradient(135deg, var(--bg-2), var(--bg-1)); border:1px solid var(--cyan);
   border-radius:16px; padding:16px; margin-bottom:14px; text-align:center;
 }
 .dash-hero .hero-date{font-size:11px; color:var(--text-2); text-transform:uppercase; letter-spacing:.14em;}
 .dash-hero .hero-total{font-family:'Barlow Condensed'; font-weight:800; font-size:44px; line-height:1; color:var(--cyan); margin:4px 0;}
+.dash-hero .hero-extra{font-size:11px; color:var(--text-2); margin-top:6px; line-height:1.5;}
+.dash-hero .hero-extra b{color:var(--text-1);}
 .dash-hero .hero-label{font-size:11px; color:var(--text-1); text-transform:uppercase; letter-spacing:.08em;}
 
 /* ---------- DRAG & DROP (REMANEJAR EQUIPES) ---------- */
@@ -1472,6 +1499,48 @@ details.ajuda .aj-corpo b{color:var(--text-1);}
 .rev-linha{display:flex; align-items:flex-start; gap:10px; padding:9px 10px; margin-bottom:6px;
   background:var(--bg-1); border:1px solid var(--line); border-radius:10px;}
 .rev-linha.bloqueada{opacity:.72; border-style:dashed;}
+.eq-drop{position:relative;}
+.eq-mover{position:absolute; top:4px; right:5px; width:20px; height:20px; border-radius:6px;
+  display:flex; align-items:center; justify-content:center; font-size:12px; line-height:1;
+  color:var(--text-2); background:rgba(255,255,255,.05); opacity:0; transition:opacity .15s;}
+.eq-drop:hover .eq-mover{opacity:1;}
+.eq-mover:hover{color:var(--cyan); background:rgba(0,196,255,.16);}
+.ct-drop.eq-hover, .cc-drop.eq-hover{border:1px dashed var(--cyan) !important; background:rgba(0,196,255,.10);}
+.ct-dica{font-size:10px; color:var(--text-2); font-weight:400; opacity:0;}
+.ct-drop.eq-hover .ct-dica{opacity:1;}
+@media (hover:none){ .eq-mover{opacity:1;} .ct-dica{display:none;} }
+.aviso-esquecida{position:fixed; inset:0; z-index:950; display:none;
+  align-items:flex-end; justify-content:center; background:rgba(4,8,16,.72); padding:16px;}
+.aviso-esquecida.ativo{display:flex;}
+.aviso-esquecida .ae-caixa{width:100%; max-width:460px; background:var(--bg-1);
+  border:1px solid rgba(240,160,60,.45); border-radius:16px; padding:16px;
+  display:flex; flex-direction:column; gap:8px;
+  box-shadow:0 18px 50px rgba(0,0,0,.5);
+  margin-bottom:calc(70px + env(safe-area-inset-bottom,0px));}
+.aviso-esquecida .ae-topo{display:flex; align-items:center; justify-content:space-between;}
+.aviso-esquecida .ae-tit{font-family:'Barlow Condensed'; font-weight:800; font-size:17px; color:#f0a03c; letter-spacing:.02em;}
+.aviso-esquecida .ae-x{width:30px; height:30px; display:flex; align-items:center; justify-content:center;
+  border-radius:8px; color:var(--text-2); cursor:pointer;}
+.aviso-esquecida .ae-x:hover{background:var(--bg-3); color:var(--text-1);}
+.aviso-esquecida .ae-txt{font-size:12.5px; color:var(--text-2); line-height:1.5;}
+.aviso-esquecida .ae-dia{display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:auto auto; gap:2px 10px;
+  align-items:center; text-align:left; width:100%; cursor:pointer;
+  background:var(--bg-2); border:1px solid var(--line); border-radius:11px; padding:10px 12px; color:inherit;}
+.aviso-esquecida .ae-dia:hover{border-color:#f0a03c;}
+.aviso-esquecida .ae-data{grid-column:1; grid-row:1; font-family:'Barlow Condensed'; font-weight:800; font-size:18px; color:var(--text-1);}
+.aviso-esquecida .ae-sem{grid-column:2; grid-row:1; font-size:11px; color:var(--text-2); text-transform:capitalize;}
+.aviso-esquecida .ae-seta{grid-column:3; grid-row:1 / span 2; font-size:11.5px; color:#f0a03c; font-weight:700; align-self:center; white-space:nowrap;}
+.aviso-esquecida .ae-eq{grid-column:1 / 3; grid-row:2; font-size:10.5px; color:var(--text-2);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.selo-fila{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(68px + env(safe-area-inset-bottom,0px));
+  z-index:900; display:flex; align-items:center; gap:8px; cursor:pointer;
+  background:rgba(240,160,60,.16); border:1px solid rgba(240,160,60,.5); color:#f0a03c;
+  padding:8px 14px; border-radius:999px; font-size:12px; font-weight:600;
+  box-shadow:0 6px 20px rgba(0,0,0,.35); max-width:92vw;}
+.selo-fila .sf-pt{width:8px; height:8px; border-radius:50%; background:#f0a03c; flex:none;
+  animation:sfPulsa 1.6s ease-in-out infinite;}
+.selo-fila .sf-cta{text-decoration:underline; opacity:.85; white-space:nowrap;}
+@keyframes sfPulsa{0%,100%{opacity:1;}50%{opacity:.25;}}
 .rev-linha input[type="checkbox"]{width:18px; height:18px; flex:0 0 auto; margin-top:2px; accent-color:var(--cyan);}
 .rev-linha .rv-corpo{flex:1; min-width:0;}
 .rev-linha .rv-nome{font-family:'Barlow Condensed'; font-weight:700; font-size:14px; letter-spacing:.03em;}
@@ -1494,6 +1563,75 @@ details.ajuda .aj-corpo b{color:var(--text-1);}
 .aviso-data-antiga .ada-txt{flex:1 1 190px; min-width:0; font-size:12px; color:var(--text-1); line-height:1.45;}
 .aviso-data-antiga .ada-txt b{color:var(--gold); display:block; font-size:12.5px;}
 .aviso-data-antiga .btn{flex:0 0 auto; background:var(--gold); color:#221a00; font-weight:700;}
+
+/* ===================== MÓDULO CALENDÁRIO ===================== */
+.cal-barra{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+.cal-barra .cb-nav{width:34px; height:34px; flex:none; border-radius:9px; border:1px solid var(--line);
+  background:var(--bg-2); color:var(--text-1); font-size:15px; cursor:pointer; line-height:1;}
+.cal-barra .cb-nav:hover{border-color:var(--cyan); color:var(--cyan);}
+.cal-barra .cb-ano{font-family:'Barlow Condensed'; font-weight:800; font-size:26px; letter-spacing:.04em; color:var(--text-1); min-width:76px; text-align:center;}
+.cal-meses{display:flex; gap:5px; flex-wrap:wrap;}
+.cal-meses .cm{padding:5px 10px; border-radius:999px; border:1px solid var(--line); background:var(--bg-2);
+  font-size:11px; letter-spacing:.04em; cursor:pointer; color:var(--text-2); text-transform:uppercase;}
+.cal-meses .cm.ativo{background:rgba(0,196,255,.16); border-color:var(--cyan); color:var(--cyan); font-weight:700;}
+.cal-meses .cm.todos{font-weight:700;}
+
+.cal-ano{display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px;}
+.cal-mes{background:var(--bg-1); border:1px solid var(--line); border-radius:14px; padding:12px; min-width:0;}
+.cal-mes .cmz-tit{font-family:'Barlow Condensed'; font-weight:800; font-size:16px; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--cyan); margin-bottom:8px; cursor:pointer; display:flex; justify-content:space-between; align-items:baseline;}
+.cal-mes .cmz-tit span{font-size:10px; color:var(--text-2); font-family:'Barlow'; letter-spacing:.02em;}
+.cal-grade{display:grid; grid-template-columns:repeat(7,1fr); gap:3px; min-width:0;}
+.cal-cab{font-size:9.5px; text-align:center; color:var(--text-2); letter-spacing:.06em; padding-bottom:3px;}
+.cal-cab.fds{color:var(--red);}
+.cal-dia{border:1px solid var(--line); border-radius:7px; background:var(--bg-2); min-height:30px;
+  padding:3px 2px 2px; text-align:center; position:relative; overflow:hidden; min-width:0;}
+.cal-dia.vazio{background:transparent; border-color:transparent;}
+.cal-dia .cd-n{font-family:'Barlow Condensed'; font-weight:800; font-size:13px; line-height:1.1; display:block; color:var(--text-1);}
+.cal-dia.fds{background:rgba(255,92,108,.08); border-color:rgba(255,92,108,.28);}
+.cal-dia.fds .cd-n{color:#ff8e9a;}
+.cal-dia.feriado{background:rgba(167,139,250,.16); border-color:rgba(167,139,250,.55);}
+.cal-dia.feriado .cd-n{color:#c4b1ff;}
+.cal-dia.hoje{outline:2px solid var(--cyan); outline-offset:-2px;}
+.cal-dia .cd-letras{display:flex; flex-wrap:wrap; gap:1px; justify-content:center; margin-top:1px;}
+.cal-dia .cd-l{font-size:8.5px; font-weight:800; line-height:1.35; min-width:11px; padding:0 2px; border-radius:3px;
+  letter-spacing:.02em; background:rgba(255,255,255,.08); color:var(--text-2); max-width:100%;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center;}
+.cal-dia .cd-l.c-amarela{background:rgba(240,192,64,.22); color:#f0c040;}
+.cal-dia .cd-l.c-azul{background:rgba(0,150,255,.22); color:#6cc4ff;}
+.cal-dia .cd-l.c-verde{background:rgba(61,232,160,.20); color:#3de8a0;}
+.cal-dia .cd-l.c-branca{background:rgba(230,237,247,.18); color:#e6edf7;}
+.cal-dia .cd-l.c-vermelha{background:rgba(255,92,108,.22); color:#ff8e9a;}
+.cal-dia .cd-l.c-preta{background:rgba(120,120,140,.28); color:#b9b9c8;}
+.cal-dia .cd-l.c-roxa{background:rgba(167,139,250,.22); color:#c4b1ff;}
+.cal-dia .cd-fer{font-size:7.5px; color:#c4b1ff; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+
+/* mês cheio */
+.cal-mes.grande .cal-dia{min-height:76px; text-align:left; padding:5px 5px 4px;}
+.cal-mes.grande .cal-dia .cd-n{font-size:17px;}
+.cal-mes.grande .cal-dia .cd-l{font-size:10px; padding:1px 6px; min-width:0;}
+.cal-mes.grande .cal-dia .cd-letras{justify-content:flex-start; gap:3px; margin-top:4px;}
+.cal-mes.grande .cal-dia .cd-fer{font-size:9px; white-space:normal;}
+.cal-mes.grande .cal-cab{font-size:11px;}
+.cal-mes.grande .cmz-tit{font-size:21px;}
+
+.cal-legenda{display:flex; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--text-2); margin:12px 0 4px; align-items:center;}
+.cal-legenda i{width:11px; height:11px; border-radius:3px; display:inline-block; margin-right:5px; vertical-align:-1px;}
+.cal-legenda .lg-fds{background:rgba(255,92,108,.3); border:1px solid rgba(255,92,108,.6);}
+.cal-legenda .lg-fer{background:rgba(167,139,250,.35); border:1px solid rgba(167,139,250,.7);}
+.cal-legenda .lg-hoje{background:transparent; border:2px solid var(--cyan);}
+.fer-linha{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px dashed var(--line);}
+.fer-linha .fl-data{font-family:'Barlow Condensed'; font-weight:800; font-size:14px; color:var(--purple); min-width:74px;}
+.fer-linha .fl-nome{flex:1; min-width:0; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.fer-linha .fl-tipo{font-size:10px; color:var(--text-2); text-transform:uppercase; letter-spacing:.04em;}
+@media (max-width:520px){
+  .cal-ano{grid-template-columns:1fr 1fr; gap:8px;}
+  .cal-mes{padding:8px;}
+  .cal-dia{min-height:26px;}
+  .cal-dia .cd-n{font-size:11.5px;}
+  .cal-dia .cd-l{font-size:6.5px;}
+  .cal-mes.grande .cal-dia{min-height:58px;}
+}
 .escala-calendario{display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-top:10px;}
 .escala-dia{border:1px solid var(--line); border-radius:7px; padding:5px 2px; text-align:center; font-size:10px; background:var(--bg-2);}
 .escala-dia.on{background:rgba(61,232,160,.16); border-color:rgba(61,232,160,.45); color:var(--green);}
@@ -2207,7 +2345,7 @@ details.ajuda .aj-corpo b{color:var(--text-1);}
       <div class="icon-btn" onclick="goScreen('hub')">‹</div>
       <div class="brand-text" style="text-align:center;">
         <div class="k1">DASHBOARD</div>
-        <div class="k2">Últimos 7 dias</div>
+        <div class="k2">Indicadores por data</div>
       </div>
       <div style="width:38px;"></div>
     </div>
@@ -2244,8 +2382,54 @@ details.ajuda .aj-corpo b{color:var(--text-1);}
         </div>
       </div>
 
+      <div class="section-title" id="cfgFeriadosTitle" style="display:none;">Calendário e feriados</div>
+      <div id="cfgFeriadosBox" style="display:none;"></div>
+
+      <div class="section-title" id="cfgCotaTitle" style="display:none;">Consumo do Firebase</div>
+      <div id="cfgCotaBox" style="display:none;">
+        <button class="btn btn-ghost" style="margin-bottom:6px;" onclick="prepararBaseLeituraEconomica()">⚡ Preparar base para leitura econômica</button>
+        <div style="font-size:11px; color:var(--text-2); margin-bottom:10px;">
+          Grava um campo técnico em cada cadastro para que o líder leia só a equipe dele
+          em vez do cadastro inteiro. Roda uma vez; depois o app mantém sozinho.
+          Nenhum dado do cadastro é alterado.
+        </div>
+      </div>
+
       <div class="section-title">Sessão</div>
       <button class="btn btn-danger" onclick="sairApp()">Sair da conta</button>
+    </div>
+  </div>
+
+
+  <!-- ================= CALENDÁRIO (todos os perfis) ================= -->
+  <div class="screen" id="screen-calendario">
+    <div class="topbar">
+      <div class="icon-btn" onclick="goScreen('hub')">‹</div>
+      <div class="brand-text" style="text-align:center;">
+        <div class="k1">CALENDÁRIO</div>
+        <div class="k2">Escalas · Feriados · Fins de semana</div>
+      </div>
+      <div style="width:38px;"></div>
+    </div>
+    <div class="screen-body" style="padding:16px;">
+      <div class="cal-barra">
+        <button class="cb-nav" title="Ano anterior" onclick="calAndarAno(-1)">‹</button>
+        <div class="cb-ano" id="calAno">—</div>
+        <button class="cb-nav" title="Próximo ano" onclick="calAndarAno(1)">›</button>
+        <select id="calEscalaFiltro" onchange="renderCalendario()"
+                style="background:var(--bg-2); border:1px solid var(--line); color:var(--text-1); border-radius:9px; padding:8px 10px; font-size:12.5px;">
+          <option value="">Todas as escalas</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" style="flex:0 0 auto;" onclick="imprimirCalendario()">🖨️ Imprimir</button>
+      </div>
+      <div class="cal-meses" id="calMeses"></div>
+      <div class="cal-legenda">
+        <span><i class="lg-fds"></i>Sábado e domingo</span>
+        <span><i class="lg-fer"></i>Feriado</span>
+        <span><i class="lg-hoje"></i>Hoje</span>
+        <span id="calDicaLetras">As letras abaixo de cada dia são as turmas que trabalham.</span>
+      </div>
+      <div id="calCorpo" style="margin-top:12px;"><div class="rank-empty">Carregando…</div></div>
     </div>
   </div>
 
@@ -2687,7 +2871,7 @@ details.ajuda .aj-corpo b{color:var(--text-1);}
       <!-- ÁRVORE (visão em caixas por contrato / CC) -->
       <div id="paneCtrlArvore">
         <div class="remanejar-hint">
-          Contratos agrupados por centro de custo, com suas equipes. <b>Toque numa equipe</b> para renomear e ajustar posição Ternium, CC e responsáveis. <b>Arraste uma equipe para dentro de outra</b> para transformá-la em equipe filha — e toque numa equipe <b>pai</b> para ver, em destaque, tudo o que está dentro dela.
+          Contratos agrupados por centro de custo, com suas equipes. <b>Toque numa equipe</b> para renomear e ajustar posição Ternium, CC e responsáveis. <b>Arraste uma equipe para dentro de outra</b> para transformá-la em equipe filha; arraste para a <b>faixa de um contrato</b> (ou de um centro de custo) para mover a equipe para lá. No celular, use o botão <b>⇄</b> da própria equipe. Toque numa equipe <b>pai</b> para ver, em destaque, tudo o que está dentro dela.
         </div>
         <div class="search-row"><input type="text" id="ctrlArvoreSearch" placeholder="Buscar equipe, contrato ou CC…" oninput="renderCtrlArvore()"></div>
         <div id="ctrlArvoreBox"><div class="rank-empty">Carregando…</div></div>
@@ -2699,6 +2883,7 @@ details.ajuda .aj-corpo b{color:var(--text-1);}
           Crie e edite contratos. O <b>número do contrato</b> (2071, 2011, 2012…) é o <b>centro de custo</b> do contrato. <b>Posição Ternium</b> e <b>número da PO</b> são opcionais — dá para cadastrar o contrato sem eles e preencher depois: basta tocar no contrato na lista abaixo.
         </div>
         <div class="field"><label>Nome do contrato *</label><input type="text" id="ctrlContratoNome" placeholder="Ex.: CABECEIRA"></div>
+        <div id="ctrlContratoDica" style="display:none; font-size:11.5px; color:var(--gold); background:rgba(240,192,64,.10); border:1px solid rgba(240,192,64,.3); border-radius:8px; padding:8px 10px; margin:-4px 0 10px;"></div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <div class="field"><label>Centro de custo (nº do contrato)</label><input type="text" id="ctrlContratoCC" placeholder="Ex.: 2012"></div>
           <div class="field"><label>Posição Ternium (opcional)</label><input type="text" id="ctrlContratoPos" list="ctrlPosDatalist" placeholder="Ex.: 90007"></div>
@@ -3205,8 +3390,12 @@ details.ajuda .aj-corpo b{color:var(--text-1);}
     <select id="ef_fFuncao"><option value="">Todas</option></select>
   </div>
   <div class="filter-item">
-    <label>C.C</label>
+    <label>Contrato (lotação)</label>
     <select id="ef_fCC"><option value="">Todos</option></select>
+  </div>
+  <div class="filter-item">
+    <label>Centro de custo (quem paga)</label>
+    <select id="ef_fCentro"><option value="">Todos</option></select>
   </div>
   <div class="filter-item">
     <label>Tipo de KPI</label>
@@ -3219,6 +3408,10 @@ details.ajuda .aj-corpo b{color:var(--text-1);}
   <div class="filter-item grow">
     <label>Buscar por Nome ou Matrícula</label>
     <input type="text" id="ef_fSearch" placeholder="Digite para buscar…">
+  </div>
+  <div class="filter-item grow">
+    <label>Buscar por Equipe</label>
+    <input type="text" id="ef_fEquipe" placeholder="Ex.: andaime — traz todas as equipes de andaime">
   </div>
   <button class="btn" id="ef_btnClearFilters">Limpar</button>
   <div class="filter-info">Exibindo <b id="ef_visCount">0</b> de <b id="ef_totalCount">0</b> colaboradores</div>
@@ -3401,6 +3594,7 @@ async function existeSolicitacaoPendente(matricula, tipos){
 }
 window.existeSolicitacaoPendente = existeSolicitacaoPendente;
 let movDiariasCache = [];
+let _movDiariasData = null;   // dia que o listener de movimentações está ouvindo
 let dashRegsHoje = [];
 let contratosCache = [];
 let escalasCache = [];
@@ -3952,9 +4146,180 @@ function iniciarSessao(udata){
   goScreen('hub');
 }
 
+// O listener de movimentações ouve UM dia. Se o app ficar aberto virando a
+// meia-noite, ele precisa trocar de dia sozinho — senão o apoio lançado de
+// manhã não aparece.
+function _revisarDiaDasMovimentacoes(){
+  if(!_movDiariasData) return;
+  const hoje = hojeISO();
+  if(hoje === _movDiariasData) return;
+  _movDiariasData = hoje;
+  try{ if(unsub.movDiarias) unsub.movDiarias(); }catch(_){}
+  unsub.movDiarias = onSnapshot(
+    query(collection(db,'movimentacoes_diarias'), where('data','==', hoje)),
+    (snap)=>{ movDiariasCache = snap.docs.map(d=>({id:d.id, ...d.data()})); rerenderScreenAtiva(); },
+    (e)=>{ console.error('Movimentações do dia indisponíveis:', e); }
+  );
+}
+
+
+// ===================================================================
+// FILA DE ENVIO (o "banco offline" do líder)
+// -------------------------------------------------------------------
+// PROBLEMA REAL: no SDK do Firestore, `await setDoc(...)` só termina quando o
+// SERVIDOR confirma. Sem rede — ou com a cota do dia esgotada — essa promessa
+// simplesmente NÃO TERMINA: não dá erro, não cai no catch, o app fica
+// esperando para sempre. Enquanto isso o listener local já mostrou o registro
+// na tela, porque o SDK aplica a gravação no cache de memória antes de
+// mandar. Resultado: o líder vê a solicitação criada, fecha o app, e a
+// gravação morre junto com a aba. Foi exatamente isso que aconteceu com o
+// remanejamento que apareceu nas aprovações e sumiu.
+//
+// A fila resolve nos dois sentidos:
+//   1) a intenção é gravada NO APARELHO (localStorage) ANTES de ir ao
+//      Firestore, então ela sobrevive a fechar o app, recarregar ou ficar sem
+//      bateria;
+//   2) o envio corre contra um relógio. Passou do tempo e o servidor não
+//      confirmou, o app avisa o líder ("guardado no aparelho") em vez de
+//      fingir que deu certo.
+//
+// Reenvio: ao abrir o app, quando a rede volta e a cada 60 s.
+//
+// IDEMPOTÊNCIA: todo item da fila tem o ID do documento definido por quem
+// criou. Reenviar grava no MESMO documento, com merge. Então não existe
+// duplicata, mesmo que o SDK também entregue a gravação original por conta
+// própria quando a rede voltar.
+// ===================================================================
+const FILA_CHAVE = 'central_fila_v1';
+const FILA_TIMEOUT_MS = 9000;
+let _filaEnviando = false;
+
+function filaLer(){
+  try{ const c = localStorage.getItem(FILA_CHAVE); const a = c ? JSON.parse(c) : []; return Array.isArray(a) ? a : []; }
+  catch(_){ return []; }
+}
+function filaGravar(itens){
+  try{ localStorage.setItem(FILA_CHAVE, JSON.stringify(itens)); }catch(_){}
+  atualizarSeloFila();
+}
+function filaRemover(id){ filaGravar(filaLer().filter(i=>i.id !== id)); }
+window.filaPendentes = () => filaLer().length;
+
+// serverTimestamp() não cabe no localStorage. Guardamos uma marca e
+// recolocamos o carimbo na hora de enviar.
+const MARCA_TS = '@@serverTimestamp@@';
+function _paraFila(dados){
+  const saida = {};
+  Object.keys(dados||{}).forEach(k=>{
+    const v = dados[k];
+    if(v && typeof v === 'object' && !Array.isArray(v) && typeof v.toDate !== 'function' && !(v instanceof Date)
+       && Object.keys(v).length === 0){ saida[k] = MARCA_TS; return; }
+    if(v === undefined){ saida[k] = null; return; }
+    try{ JSON.stringify(v); saida[k] = v; }catch(_){ saida[k] = MARCA_TS; }
+  });
+  return saida;
+}
+function _daFila(dados){
+  const saida = {};
+  Object.keys(dados||{}).forEach(k=>{ saida[k] = (dados[k] === MARCA_TS) ? serverTimestamp() : dados[k]; });
+  return saida;
+}
+
+function _novoIdFila(){
+  return 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+}
+// ID de documento previsível, para o reenvio cair sempre no mesmo documento.
+function idDeterministico(prefixo){
+  return String(prefixo||'d') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
+}
+window.idDeterministico = idDeterministico;
+
+// Grava passando pela fila. Devolve:
+//   {ok:true}            gravou e o servidor confirmou
+//   {ok:true, fila:true} ficou na fila (sem rede, sem cota ou demorou demais)
+//   {ok:false, erro}     o servidor recusou (regra, dado inválido) — sai da fila
+async function gravarComFila(colecao, docId, dados, rotulo){
+  const item = { id:_novoIdFila(), colecao, docId, dados:_paraFila(dados),
+                 rotulo: rotulo || colecao, criadoEm: new Date().toISOString(), tentativas:0 };
+  const fila = filaLer(); fila.push(item); filaGravar(fila);
+
+  const envio = setDoc(doc(db, colecao, docId), _daFila(item.dados), {merge:true});
+  const relogio = new Promise(res => setTimeout(()=>res('__demorou__'), FILA_TIMEOUT_MS));
+  try{
+    const r = await Promise.race([envio.then(()=> '__ok__'), relogio]);
+    if(r === '__ok__'){ filaRemover(item.id); return { ok:true }; }
+    return { ok:true, fila:true };
+  }catch(e){
+    // Recusa explícita do servidor (permissão, dado inválido): reenviar não
+    // adianta e a fila ficaria entupida para sempre.
+    const cod = String((e && e.code) || '');
+    if(/permission-denied|invalid-argument|failed-precondition|not-found/.test(cod)){
+      filaRemover(item.id);
+      return { ok:false, erro:e };
+    }
+    return { ok:true, fila:true };
+  }
+}
+window.gravarComFila = gravarComFila;
+
+async function enviarFila(avisar){
+  if(_filaEnviando) return;
+  const fila = filaLer();
+  if(!fila.length) return;
+  _filaEnviando = true;
+  let enviados = 0, restaram = 0;
+  for(const item of fila){
+    try{
+      const envio = setDoc(doc(db, item.colecao, item.docId), _daFila(item.dados), {merge:true});
+      const relogio = new Promise(res => setTimeout(()=>res('__demorou__'), FILA_TIMEOUT_MS));
+      const r = await Promise.race([envio.then(()=> '__ok__'), relogio]);
+      if(r === '__ok__'){ filaRemover(item.id); enviados++; }
+      else restaram++;
+    }catch(e){
+      const cod = String((e && e.code) || '');
+      if(/permission-denied|invalid-argument|failed-precondition|not-found/.test(cod)){
+        filaRemover(item.id);
+        console.error('Item da fila recusado pelo servidor e descartado:', item, e);
+      } else restaram++;
+    }
+  }
+  _filaEnviando = false;
+  atualizarSeloFila();
+  if(enviados){
+    toast(enviados === 1 ? '1 registro pendente foi enviado.' : enviados + ' registros pendentes foram enviados.', 'ok');
+    try{ if(typeof recarregar === 'function') await recarregar('colaboradores'); }catch(_){}
+  } else if(avisar && restaram){
+    toast('Ainda sem conexão com o servidor. Os ' + restaram + ' registros continuam guardados.', 'err');
+  }
+}
+window.enviarFila = enviarFila;
+
+function atualizarSeloFila(){
+  const n = filaLer().length;
+  let selo = document.getElementById('seloFila');
+  if(!n){ if(selo) selo.remove(); return; }
+  if(!selo){
+    selo = document.createElement('div');
+    selo.id = 'seloFila';
+    selo.className = 'selo-fila';
+    selo.onclick = ()=>enviarFila(true);
+    document.body.appendChild(selo);
+  }
+  selo.innerHTML = '<span class="sf-pt"></span>' +
+    (n === 1 ? '1 registro aguardando envio' : n + ' registros aguardando envio') +
+    '<span class="sf-cta">enviar agora</span>';
+}
+window.atualizarSeloFila = atualizarSeloFila;
+
+window.addEventListener('online', ()=>enviarFila(false));
+setInterval(()=>{ if(navigator.onLine !== false) enviarFila(false); }, 60000);
+
 function attachGlobalListeners(){
   if(globalListenersAttached) return;
   globalListenersAttached = true;
+  setInterval(_revisarDiaDasMovimentacoes, 120000);
+  atualizarSeloFila();
+  enviarFila(false);
 
   // Leitura ÚNICA das coleções pesadas/estáveis (economia de cota).
   // colaboradores/equipes/lideresUsuarios são lidos ao abrir e re-lidos sob demanda
@@ -3970,10 +4335,19 @@ function attachGlobalListeners(){
     solicitacoesPendentesCache = snap.docs.map(d=>({id:d.id, ...d.data()}));
     rerenderScreenAtiva();
   });
-  unsub.movDiarias = onSnapshot(collection(db,'movimentacoes_diarias'), (snap)=>{
-    movDiariasCache = snap.docs.map(d=>({id:d.id, ...d.data()}));
-    rerenderScreenAtiva();
-  });
+  // COTA: esta coleção CRESCE PARA SEMPRE (um documento por apoio/hora extra
+  // lançado, todos os dias). Ouvir a coleção inteira custava, na base da
+  // Reframax, 600 leituras por abertura do app — mais da metade de tudo que o
+  // app lia. Só interessa o DIA, e é só o dia que entra agora.
+  _movDiariasData = hojeISO();
+  unsub.movDiarias = onSnapshot(
+    query(collection(db,'movimentacoes_diarias'), where('data','==', _movDiariasData)),
+    (snap)=>{
+      movDiariasCache = snap.docs.map(d=>({id:d.id, ...d.data()}));
+      rerenderScreenAtiva();
+    },
+    (e)=>{ console.error('Movimentações do dia indisponíveis:', e); }
+  );
 
   // ESC fecha a sobreposição de foco de equipe e os modais abertos.
   document.addEventListener('keydown', (ev)=>{
@@ -3985,13 +4359,68 @@ function attachGlobalListeners(){
   });
 }
 
+// ===================================================================
+// CACHE CURTO EM DISCO (localStorage)
+// -------------------------------------------------------------------
+// `equipes` e `escalas` mudam de vez em quando — não a cada minuto. Mas o app
+// relia as duas em TODA abertura, e o líder abre o app várias vezes por dia.
+// Guardar por alguns minutos no próprio aparelho corta essas leituras sem
+// atrasar nada que importe: qualquer gravação feita pela própria sessão
+// derruba o cache, e o botão "atualizar" ignora o cache por completo.
+const CACHE_TTL_MS = 10 * 60 * 1000;   // 10 minutos
+const CACHE_PREFIXO = 'central_cache_v1_';
+
+function _cacheLer(nome){
+  try{
+    const cru = localStorage.getItem(CACHE_PREFIXO + nome);
+    if(!cru) return null;
+    const obj = JSON.parse(cru);
+    if(!obj || !Array.isArray(obj.dados)) return null;
+    if((Date.now() - (obj.em||0)) > CACHE_TTL_MS) return null;
+    return obj.dados;
+  }catch(_){ return null; }
+}
+function _cacheGravar(nome, dados){
+  try{ localStorage.setItem(CACHE_PREFIXO + nome, JSON.stringify({ em: Date.now(), dados })); }catch(_){}
+}
+function _cacheInvalidar(...nomes){
+  const alvo = nomes.length ? nomes : ['equipes','escalas','contratos'];
+  alvo.forEach(n=>{ try{ localStorage.removeItem(CACHE_PREFIXO + n); }catch(_){} });
+}
+window.invalidarCacheLocal = _cacheInvalidar;
+
+// Lê a coleção respeitando o cache curto. `forcar` ignora o cache.
+async function _lerColecaoComCache(nome, forcar){
+  if(!forcar){
+    const guardado = _cacheLer(nome);
+    if(guardado) return { dados: guardado, doCache: true };
+  }
+  const snap = await getDocs(collection(db, nome));
+  const dados = snap.docs.map(d=>({id:d.id, ...d.data()}));
+  _cacheGravar(nome, dados);
+  return { dados, doCache: false };
+}
+
 // Leitura única (getDocs) das coleções pesadas. Para líder, filtra só a equipe dele.
+let _forcarProximaLeitura = false;
+// A base tem o campo `equipeNorm` em todo mundo? Enquanto não tiver, o líder
+// continua lendo a coleção inteira (correto, só caro). A bandeira é gravada
+// pelo botão "Preparar base" das Configurações e fica no próprio aparelho
+// para não custar uma leitura por abertura.
+let _baseTemEquipeNorm = (()=>{ try{ return localStorage.getItem('central_equipenorm_ok') === '1'; }catch(_){ return false; } })();
+function marcarBasePreparada(ok){
+  _baseTemEquipeNorm = !!ok;
+  try{ localStorage.setItem('central_equipenorm_ok', ok ? '1' : '0'); }catch(_){}
+}
+window.marcarBasePreparada = marcarBasePreparada;
+
 async function carregarBaseInicial(){
   try{
     // As EQUIPES vêm primeiro: é delas que sai o escopo de liderança usado logo
     // abaixo para saber quais colaboradores este usuário pode ver.
-    const eqs = await getDocs(collection(db,'equipes'));
-    equipesCache = eqs.docs.map(d=>({id:d.id, ...d.data()}));
+    const forcar = _forcarProximaLeitura; _forcarProximaLeitura = false;
+    const rEq = await _lerColecaoComCache('equipes', forcar);
+    equipesCache = rEq.dados;
 
     // Colaboradores: admin/RH carregam tudo; o líder carrega TODAS as equipes que
     // ele lidera (inclusive as filhas de uma equipe pai) mais a equipe do próprio
@@ -4040,13 +4469,46 @@ async function carregarBaseInicial(){
       // do escopo dele ou aponta diretamente para ele. Ninguém de fora.
       const alvoNorm = new Set([...alvo].map(normEquipe).filter(Boolean));
       try{
-        const qs = await getDocs(collection(db,'colaboradores'));
-        qs.docs.forEach(d=>{
-          const v = d.data();
-          if(!v) return;
-          const apontaParaMim = String(v.liderMatricula || '') === String(session.matricula);
-          if(apontaParaMim || alvoNorm.has(normEquipe(v.equipe))) guardar(d);
-        });
+        // ---------------------------------------------------------------
+        // CAMINHO ECONÔMICO: duas consultas por igualdade (equipeNorm e
+        // liderMatricula) trazem só quem interessa. São ~10 leituras no lugar
+        // das 300 e poucas da coleção inteira — a diferença entre caber e não
+        // caber na cota gratuita do Firebase.
+        //
+        // Só é usado quando a base tem `equipeNorm` gravado. Se o campo não
+        // existir, ou se QUALQUER equipe do escopo voltar vazia (sinal de que
+        // o campo ficou velho porque alguém editou fora do app), o código cai
+        // no caminho antigo, que lê tudo e filtra aqui. Economia nunca pode
+        // custar ao líder uma pessoa que sumiu da tela.
+        // ---------------------------------------------------------------
+        const listaNorm = [...alvoNorm];
+        let feitoPorEscopo = false;
+        if(_baseTemEquipeNorm && listaNorm.length && listaNorm.length <= 30){
+          try{
+            const [porEquipe, porLider] = await Promise.all([
+              getDocs(query(collection(db,'colaboradores'), where('equipeNorm','in', listaNorm))),
+              getDocs(query(collection(db,'colaboradores'), where('liderMatricula','==', String(session.matricula))))
+            ]);
+            const vistos = new Map();
+            porEquipe.docs.forEach(d=>vistos.set(d.id, d));
+            porLider.docs.forEach(d=>vistos.set(d.id, d));
+            // Rede de segurança: equipe do escopo sem ninguém = dado suspeito.
+            const porEq = new Map(listaNorm.map(n=>[n,0]));
+            vistos.forEach(d=>{ const v=d.data()||{}; const k=normEquipe(v.equipe); if(porEq.has(k)) porEq.set(k, porEq.get(k)+1); });
+            const algumaVazia = [...porEq.values()].some(q => q === 0);
+            if(!algumaVazia){ vistos.forEach(guardar); feitoPorEscopo = true; }
+            else console.warn('[central] escopo por equipeNorm devolveu equipe vazia; lendo a base inteira.');
+          }catch(eEsc){ console.warn('[central] consulta por equipeNorm falhou, lendo tudo:', eEsc && eEsc.message); }
+        }
+        if(!feitoPorEscopo){
+          const qs = await getDocs(collection(db,'colaboradores'));
+          qs.docs.forEach(d=>{
+            const v = d.data();
+            if(!v) return;
+            const apontaParaMim = String(v.liderMatricula || '') === String(session.matricula);
+            if(apontaParaMim || alvoNorm.has(normEquipe(v.equipe))) guardar(d);
+          });
+        }
       }catch(e){
         console.warn('Falha ao carregar colaboradores:', e && e.message);
         // Último recurso: pelo menos quem aponta para este líder.
@@ -4067,13 +4529,18 @@ async function carregarBaseInicial(){
     // Escalas: precisam estar disponíveis para TODO perfil, porque a folga da escala
     // define quem entra (ou não) na chamada do dia e o retorno de férias.
     try{
-      const esc = await getDocs(collection(db,'escalas'));
-      escalasCache = esc.docs.map(d=>({id:d.id, ...d.data()}));
+      const rEsc = await _lerColecaoComCache('escalas', forcar);
+      escalasCache = rEsc.dados;
     }catch(e){ console.warn('Escalas indisponíveis:', e && e.message ? e.message : e); }
 
-    // Líderes usuários (leitura única)
-    const lus = await getDocs(query(collection(db,'usuarios'), where('role','==','lider'), where('statusConta','==','aprovado')));
-    lideresUsuariosCache = lus.docs.map(d=>d.data());
+    // Líderes usuários (leitura única). Só quem administra precisa dessa lista
+    // — ela alimenta um <select> da tela "Gerenciar equipes". Para o LÍDER era
+    // uma consulta inútil que custava uma leitura por líder cadastrado, em
+    // toda abertura do app.
+    if(!session || session.role !== 'lider'){
+      const lus = await getDocs(query(collection(db,'usuarios'), where('role','==','lider'), where('statusConta','==','aprovado')));
+      lideresUsuariosCache = lus.docs.map(d=>d.data());
+    }
 
     atualizarEquipeDaSessao();
     efetivoSyncFirebase();
@@ -4084,6 +4551,8 @@ window.carregarBaseInicial = carregarBaseInicial;
 
 // Recarrega a base sob demanda (botão "atualizar"). Reaproveita a leitura única.
 async function recarregarBase(){
+  _cacheInvalidar();                 // "atualizar" sempre vai ao servidor
+  _forcarProximaLeitura = true;
   await carregarBaseInicial();
   toast('Dados atualizados.', 'ok');
 }
@@ -4105,14 +4574,18 @@ window.recarregarBase = recarregarBase;
 // correlação é feita dentro de carregarBaseInicial() e não vale repetir aqui.
 async function recarregar(...quais){
   const alvo = new Set(quais.length ? quais : ['colaboradores']);
+  // A sessão acabou de gravar: o que estiver guardado em disco está velho.
+  _cacheInvalidar(...[...alvo].filter(n=>['equipes','escalas','contratos'].includes(n)));
   // Líder: o escopo dele depende do cruzamento equipes x colaboradores.
   if(session && session.role === 'lider' && (alvo.has('colaboradores') || alvo.has('equipes'))){
+    _forcarProximaLeitura = true;
     return carregarBaseInicial();
   }
   try{
     if(alvo.has('equipes')){
       const eqs = await getDocs(collection(db,'equipes'));
       equipesCache = eqs.docs.map(d=>({id:d.id, ...d.data()}));
+      _cacheGravar('equipes', equipesCache);
     }
     if(alvo.has('colaboradores')){
       const qs = await getDocs(collection(db,'colaboradores'));
@@ -4124,6 +4597,7 @@ async function recarregar(...quais){
     if(alvo.has('escalas')){
       const esc = await getDocs(collection(db,'escalas'));
       escalasCache = esc.docs.map(d=>({id:d.id, ...d.data()}));
+      _cacheGravar('escalas', escalasCache);
     }
     if(alvo.has('contratos')){
       const ct = await getDocs(collection(db,'contratos'));
@@ -4252,6 +4726,8 @@ function efetivoSyncFirebase(){
         // para exibir exatamente os mesmos campos da planilha de efetivo.
         status: up(c.status) || '',
         dataStatus: up(c.dataStatus) || '',
+        // quem paga: da pessoa, caindo para o da equipe dela
+        centroCusto: (typeof centroCustoDe==='function') ? centroCustoDe(c) : up(c.centroCusto) || up(c.codContrato),
         inativo: ehInativo(c),          // a árvore usa isto para não somar no efetivo
         contratoOrigem: up(c.contrato) || up(c.cc) || '',   // de onde a pessoa veio
         equipeOrigem: up(c.equipe) || '',
@@ -4288,7 +4764,7 @@ function rerenderScreenAtiva(){
 // ================= NAVEGAÇÃO =================
 // Telas de dado: lista, tabela, painel, dashboard. O resto continua centrado.
 const TELAS_LARGAS = new Set(['rh','admin-dashboard','admin-home','controle',
-                              'admin-aprovacoes','admin-equipes','lanche-painel']);
+                              'admin-aprovacoes','admin-equipes','lanche-painel','calendario']);
 function goScreenRaw(name){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('screen-'+name).classList.add('active');
@@ -4343,8 +4819,555 @@ function goScreen(name){
   else if(name==='admin-equipes') renderAdminEquipes();
   else if(name==='mao-obra') renderMaoObra();
   else if(name==='config') renderConfig();
+  else if(name==='calendario') abrirCalendario();
 }
 window.goScreen = goScreen;
+
+
+// ===================================================================
+// AVISO DE CHAMADA ESQUECIDA
+// -------------------------------------------------------------------
+// Ao abrir o app, o líder é avisado dos DIAS ÚTEIS dos últimos 3 dias em que
+// não há nenhum lançamento da equipe dele. Regras do aviso, nesta ordem:
+//
+//   • sábado e domingo nunca entram;
+//   • dia em que TODAS as equipes do líder estavam de folga pela escala não
+//     entra — não havia chamada a fazer;
+//   • líder que estava de FÉRIAS naquele dia não é cobrado;
+//   • se não faltou nada, NÃO aparece nada. A tela do líder não é lugar de
+//     aviso decorativo;
+//   • fechar o aviso silencia até o dia seguinte.
+//
+// CUSTO: a verificação lê documentos de chamada POR ID (matricula_data), que
+// é a forma mais barata de perguntar "existe?" no Firestore. No caso comum —
+// a chamada foi feita — o primeiro documento já responde: 1 leitura por dia,
+// 3 no total. Só quando o dia está mesmo vazio é que ela percorre a equipe,
+// e ainda assim para em 15 consultas.
+// ===================================================================
+const AVISO_LIMITE_DIAS = 3;
+const AVISO_MAX_CONSULTAS = 15;
+let _avisoChamadaFeito = false;
+
+function _ehFimDeSemana(iso){
+  const d = new Date(String(iso).slice(0,10) + 'T00:00:00').getDay();
+  return d === 0 || d === 6;
+}
+
+// Os últimos N dias ÚTEIS antes de hoje (hoje não entra: ainda dá tempo).
+function diasUteisAnteriores(n, refISO){
+  const base = refISO || hojeISO();
+  const saida = [];
+  let cursor = base;
+  for(let i=0; i<21 && saida.length < n; i++){
+    cursor = somarDiasISO(cursor, -1);
+    if(!_ehFimDeSemana(cursor)) saida.push(cursor);
+  }
+  return saida;
+}
+window.diasUteisAnteriores = diasUteisAnteriores;
+
+// Alguém da equipe do líder teve lançamento neste dia?
+async function houveChamadaNoDia(dataISO, pessoas){
+  const alvo = (pessoas||[]).slice(0, AVISO_MAX_CONSULTAS);
+  for(const c of alvo){
+    try{
+      const d = await getDoc(doc(db,'chamadas', String(c.matricula) + '_' + dataISO));
+      if(d && d.exists()) return true;
+    }catch(_){ /* sem rede: não dá para afirmar que faltou */ return true; }
+  }
+  return false;
+}
+
+async function verificarChamadasEsquecidas(){
+  if(_avisoChamadaFeito) return null;
+  if(!session || session.role !== 'lider') return null;
+  _avisoChamadaFeito = true;
+
+  const equipes = escopoDeEquipesDaSessao();
+  if(!equipes.length) return null;
+
+  // O próprio cadastro do líder, para saber se ele estava de férias.
+  const eu = (colaboradoresCache||[]).find(c => String(c.matricula) === String(session.matricula)) || null;
+
+  const faltando = [];
+  for(const dia of diasUteisAnteriores(AVISO_LIMITE_DIAS)){
+    // Líder de férias naquele dia não é cobrado.
+    if(eu && typeof estaEmFeriasNaData === 'function' && estaEmFeriasNaData(eu, dia)) continue;
+    // Todas as equipes dele de folga pela escala: não havia chamada a fazer.
+    const comTrabalho = equipes.filter(nome => !equipeEmFolgaNaData(nome, dia) && equipeFazChamada(nome));
+    if(!comTrabalho.length) continue;
+    // Quem realmente deveria ter lançamento nesse dia.
+    const pessoas = (colaboradoresCache||[]).filter(c =>
+      comTrabalho.some(nome => normEquipe(nome) === normEquipe(c.equipe))
+      && statusPermiteChamada(c)
+      && !estaJustificadoNaData(c, dia));
+    if(!pessoas.length) continue;
+    const houve = await houveChamadaNoDia(dia, pessoas);
+    if(!houve) faltando.push({ dia, equipes: comTrabalho, pessoas: pessoas.length });
+  }
+  if(!faltando.length) return null;
+
+  // Silenciado hoje?
+  try{
+    if(localStorage.getItem('central_aviso_chamada') === hojeISO()) return faltando;
+  }catch(_){}
+  mostrarAvisoChamadaEsquecida(faltando);
+  return faltando;
+}
+window.verificarChamadasEsquecidas = verificarChamadasEsquecidas;
+
+function mostrarAvisoChamadaEsquecida(faltando){
+  let el = document.getElementById('avisoChamadaEsquecida');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'avisoChamadaEsquecida';
+    el.className = 'aviso-esquecida';
+    document.body.appendChild(el);
+  }
+  const linhas = faltando.map(f => {
+    const d = new Date(f.dia + 'T00:00:00');
+    const semana = d.toLocaleDateString('pt-BR', { weekday:'long' });
+    return `<button class="ae-dia" onclick="irParaChamadaDoDia('${f.dia}')">
+        <span class="ae-data">${fmtDataPtBr(f.dia)}</span>
+        <span class="ae-sem">${semana}</span>
+        <span class="ae-eq">${f.pessoas} pessoa${f.pessoas!==1?'s':''} · ${f.equipes.join(', ')}</span>
+        <span class="ae-seta">lançar ›</span>
+      </button>`;
+  }).join('');
+  el.innerHTML = `
+    <div class="ae-caixa">
+      <div class="ae-topo">
+        <div class="ae-tit">⏰ Chamada em aberto</div>
+        <div class="ae-x" onclick="fecharAvisoChamadaEsquecida()">✕</div>
+      </div>
+      <div class="ae-txt">${faltando.length === 1
+        ? 'Um dia útil dos últimos três ficou sem nenhum lançamento da sua equipe.'
+        : `${faltando.length} dias úteis dos últimos três ficaram sem nenhum lançamento da sua equipe.`}</div>
+      ${linhas}
+      <button class="btn btn-ghost btn-sm" style="margin-top:4px;" onclick="fecharAvisoChamadaEsquecida()">Agora não</button>
+    </div>`;
+  el.classList.add('ativo');
+}
+
+function fecharAvisoChamadaEsquecida(){
+  const el = document.getElementById('avisoChamadaEsquecida');
+  if(el) el.classList.remove('ativo');
+  try{ localStorage.setItem('central_aviso_chamada', hojeISO()); }catch(_){}
+}
+window.fecharAvisoChamadaEsquecida = fecharAvisoChamadaEsquecida;
+
+function irParaChamadaDoDia(dataISO){
+  fecharAvisoChamadaEsquecida();
+  goScreen('home');
+  const inp = document.getElementById('homeData');
+  if(inp){
+    inp.value = dataISO;
+    dataChamadaEscolhidaManualmente = true;
+    renderHome();
+  }
+  toast('Chamada de ' + fmtDataPtBr(dataISO) + '. Lance os que faltaram.', 'ok');
+}
+window.irParaChamadaDoDia = irParaChamadaDoDia;
+
+
+// ===================================================================
+// MÓDULO CALENDÁRIO
+// -------------------------------------------------------------------
+// Uma visão do ano que junta três coisas que já existiam separadas:
+//   • o fim de semana (cor própria),
+//   • o FERIADO cadastrado (cor própria e nome),
+//   • e a ESCALA: abaixo de cada dia, as turmas que trabalham nele.
+//
+// Quem desenha as turmas é o mesmo motor da chamada (letraTrabalhaNaData),
+// de propósito: um calendário que recalcula a escala por conta própria
+// acabaria discordando da chamada em algum mês.
+//
+// Os feriados vivem na coleção `feriados`, um documento por data
+// (id = AAAA-MM-DD). São poucos documentos por ano e mudam uma vez por ano,
+// então ficam no cache curto do aparelho como as equipes e as escalas.
+// ===================================================================
+let feriadosCache = [];
+let _feriadosLidos = false;
+let calAnoAtual = new Date().getFullYear();
+let calMesAtual = null;          // null = ano inteiro
+
+const CAL_MESES_LABEL = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
+                         'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const CAL_SEM_LABEL = ['D','S','T','Q','Q','S','S'];
+
+async function carregarFeriados(forcar){
+  try{
+    if(!forcar){
+      const guardado = _cacheLer('feriados');
+      if(guardado){ feriadosCache = guardado; _feriadosLidos = true; return feriadosCache; }
+    }
+    const snap = await getDocs(collection(db,'feriados'));
+    feriadosCache = snap.docs.map(d=>({ id:d.id, ...(d.data()||{}) }));
+    _cacheGravar('feriados', feriadosCache);
+    _feriadosLidos = true;
+  }catch(e){
+    console.warn('Feriados indisponíveis:', e && e.message ? e.message : e);
+  }
+  return feriadosCache;
+}
+window.carregarFeriados = carregarFeriados;
+
+function feriadoDe(dataISO){
+  const alvo = String(dataISO||'').slice(0,10);
+  return (feriadosCache||[]).find(f => String(f.data || f.id || '').slice(0,10) === alvo) || null;
+}
+window.feriadoDe = feriadoDe;
+
+function ehFeriado(dataISO){ return !!feriadoDe(dataISO); }
+window.ehFeriado = ehFeriado;
+
+// Turmas que trabalham nesta data, olhando todas as escalas (ou uma só).
+function turmasQueTrabalhamNaData(dataISO, nomeEscala){
+  const saida = [];
+  (escalasCache||[]).forEach(esc => {
+    if(nomeEscala && esc.nome !== nomeEscala) return;
+    (esc.letras||[]).forEach(l => {
+      if(letraTrabalhaNaData(esc, l, dataISO)){
+        const h = (typeof horarioDaEscalaNaData==='function') ? horarioDaEscalaNaData(esc, l, dataISO) : null;
+        saida.push({ escala: esc.nome, tag: l.tag || '?', equipes: l.equipes || [],
+                     noite: !!(h && h.viraDia), horario: h ? h.completo : '' });
+      }
+    });
+  });
+  return saida;
+}
+window.turmasQueTrabalhamNaData = turmasQueTrabalhamNaData;
+
+// A turma costuma se chamar pela cor (AMARELA, AZUL…). Quando se chama, a
+// etiqueta sai na cor — é assim que o pessoal lê o quadro na parede.
+function _classeDaTag(tag){
+  const t = String(tag||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const cores = ['AMARELA','AZUL','VERDE','BRANCA','VERMELHA','PRETA','ROXA'];
+  const achou = cores.find(c => t.includes(c));
+  return achou ? ' c-' + achou.toLowerCase() : '';
+}
+
+function _diasDoMes(ano, mes){ return new Date(ano, mes+1, 0).getDate(); }
+
+function _celulaDia(ano, mes, dia, filtro, grande){
+  const iso = `${ano}-${String(mes+1).padStart(2,'0')}-${String(dia).padStart(2,'0')}`;
+  const d = new Date(iso + 'T00:00:00');
+  const fds = (d.getDay() === 0 || d.getDay() === 6);
+  const fer = feriadoDe(iso);
+  const hoje = (iso === hojeISO());
+  const turmas = turmasQueTrabalhamNaData(iso, filtro);
+  // No ANO inteiro o dia tem a largura de um polegar: cabe a INICIAL da turma,
+  // na cor dela. No mês aberto cabe o nome inteiro — e é lá que se confere.
+  const letras = turmas.map(t => {
+    const dica = escHtml(t.escala + ' · ' + t.tag + (t.horario ? ' · ' + t.horario : ''));
+    const texto = grande ? escHtml(t.tag) : escHtml(String(t.tag||'?').trim().charAt(0).toUpperCase());
+    return `<span class="cd-l${_classeDaTag(t.tag)}" title="${dica}">${texto}</span>`;
+  }).join('');
+  const classes = ['cal-dia'];
+  if(fer) classes.push('feriado'); else if(fds) classes.push('fds');
+  if(hoje) classes.push('hoje');
+  const tituloFer = (fer && grande)
+    ? `<div class="cd-fer" title="${escHtml(fer.nome||'Feriado')}">${escHtml(fer.nome||'Feriado')}</div>` : '';
+  return `<div class="${classes.join(' ')}" title="${escHtml(fmtDataPtBr(iso) + (fer ? ' · ' + (fer.nome||'Feriado') : ''))}">
+    <span class="cd-n">${dia}</span>${tituloFer}
+    ${letras ? `<div class="cd-letras">${letras}</div>` : ''}
+  </div>`;
+}
+
+function _mesHtml(ano, mes, filtro, grande){
+  const primeiro = new Date(ano, mes, 1).getDay();
+  const total = _diasDoMes(ano, mes);
+  let celulas = CAL_SEM_LABEL.map((l,i)=>`<div class="cal-cab${(i===0||i===6)?' fds':''}">${l}</div>`).join('');
+  for(let i=0;i<primeiro;i++) celulas += `<div class="cal-dia vazio"></div>`;
+  for(let d=1; d<=total; d++) celulas += _celulaDia(ano, mes, d, filtro, grande);
+  const nFer = (feriadosCache||[]).filter(f => String(f.data||f.id||'').slice(0,7) === `${ano}-${String(mes+1).padStart(2,'0')}`).length;
+  return `<div class="cal-mes${grande?' grande':''}">
+    <div class="cmz-tit" onclick="calEscolherMes(${grande?'null':mes})">${CAL_MESES_LABEL[mes]}<span>${nFer ? nFer + ' feriado' + (nFer>1?'s':'') : ''}</span></div>
+    <div class="cal-grade">${celulas}</div>
+  </div>`;
+}
+
+function calEscolherMes(mes){
+  calMesAtual = (mes === null || mes === undefined || mes === '') ? null : Number(mes);
+  renderCalendario();
+}
+window.calEscolherMes = calEscolherMes;
+
+function calAndarAno(n){
+  calAnoAtual = calAnoAtual + n;
+  renderCalendario();
+}
+window.calAndarAno = calAndarAno;
+
+function renderCalendario(){
+  const corpo = document.getElementById('calCorpo');
+  if(!corpo) return;
+  const elAno = document.getElementById('calAno');
+  if(elAno) elAno.textContent = calAnoAtual;
+
+  // seletor de escala
+  const sel = document.getElementById('calEscalaFiltro');
+  if(sel){
+    const atual = sel.value;
+    const nomes = (escalasCache||[]).map(e=>e.nome).filter(Boolean).sort();
+    sel.innerHTML = '<option value="">Todas as escalas</option>' +
+      nomes.map(n=>`<option value="${escHtml(n)}" ${n===atual?'selected':''}>${escHtml(n)}</option>`).join('');
+  }
+  const filtro = sel ? sel.value : '';
+
+  // pílulas de mês
+  const pil = document.getElementById('calMeses');
+  if(pil){
+    pil.innerHTML = `<div class="cm todos ${calMesAtual===null?'ativo':''}" onclick="calEscolherMes(null)">Ano inteiro</div>` +
+      CAL_MESES_LABEL.map((m,i)=>`<div class="cm ${calMesAtual===i?'ativo':''}" onclick="calEscolherMes(${i})">${m.slice(0,3)}</div>`).join('');
+  }
+
+  const dica = document.getElementById('calDicaLetras');
+  if(dica){
+    dica.textContent = (escalasCache||[]).length
+      ? (calMesAtual === null
+          ? 'Abaixo de cada dia, a INICIAL das turmas que trabalham nele (passe o mouse para ver o nome). Abra um mês para ver os nomes por extenso.'
+          : 'Abaixo de cada dia, as turmas que trabalham nele.')
+      : 'Nenhuma escala cadastrada: o calendário mostra apenas feriados e fins de semana.';
+  }
+
+  if(calMesAtual === null){
+    corpo.innerHTML = `<div class="cal-ano">${
+      CAL_MESES_LABEL.map((_,i)=>_mesHtml(calAnoAtual, i, filtro, false)).join('')}</div>`;
+  } else {
+    corpo.innerHTML = _mesHtml(calAnoAtual, calMesAtual, filtro, true);
+  }
+}
+window.renderCalendario = renderCalendario;
+
+async function abrirCalendario(){
+  if(!_feriadosLidos) await carregarFeriados();
+  if(!(escalasCache||[]).length){ try{ await recarregarEscalas(); }catch(_){} }
+  renderCalendario();
+}
+window.abrirCalendario = abrirCalendario;
+
+function imprimirCalendario(){
+  const corpo = document.getElementById('calCorpo');
+  if(!corpo) return;
+  const titulo = calMesAtual === null
+    ? `Calendário ${calAnoAtual}`
+    : `${CAL_MESES_LABEL[calMesAtual]} de ${calAnoAtual}`;
+  const estilos = [...document.querySelectorAll('style')].map(e=>e.innerHTML).join('\n');
+  const w = window.open('', '_blank');
+  if(!w){ toast('O navegador bloqueou a janela de impressão.', 'err'); return; }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${titulo}</title>
+    <style>${estilos}</style>
+    <style>
+      @page{ size:A4 landscape; margin:10mm; }
+      body{ background:#fff; color:#111; font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; padding:0; }
+      h1{ font-size:18px; margin:0 0 10px; }
+      .cal-ano{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+      .cal-mes{ background:#fff; border:1px solid #bbb; break-inside:avoid; }
+      .cal-mes .cmz-tit{ color:#0a66a8; }
+      .cal-dia{ background:#fff; border-color:#ccc; }
+      .cal-dia .cd-n{ color:#111; }
+      .cal-dia.fds{ background:#ffe9ec; border-color:#f3a6b0; }
+      .cal-dia.fds .cd-n{ color:#b3243a; }
+      .cal-dia.feriado{ background:#ece3ff; border-color:#b49cf0; }
+      .cal-dia.feriado .cd-n{ color:#5a37b8; }
+      .cal-dia .cd-fer{ color:#5a37b8; }
+      .cal-dia.hoje{ outline:2px solid #0a66a8; }
+      .cal-cab{ color:#555; }
+    </style></head><body>
+    <h1>${titulo} · REFRAMAX</h1>
+    ${corpo.innerHTML}
+    <script>setTimeout(function(){ try{ window.focus(); window.print(); }catch(e){} }, 500);<\/script>
+    </body></html>`);
+  w.document.close();
+}
+window.imprimirCalendario = imprimirCalendario;
+
+// ===================================================================
+// FERIADOS — cadastro (Configurações, só administrador)
+// ===================================================================
+let cfgFeriadoAno = new Date().getFullYear();
+
+async function renderConfigFeriados(){
+  const box = document.getElementById('cfgFeriadosBox');
+  if(!box) return;
+  if(!_feriadosLidos) await carregarFeriados();
+  const doAno = (feriadosCache||[])
+    .filter(f => String(f.data||f.id||'').slice(0,4) === String(cfgFeriadoAno))
+    .sort((a,b)=>String(a.data||a.id).localeCompare(String(b.data||b.id)));
+  const esc1 = v => String(v||'').replace(/'/g,"\\'");
+  box.innerHTML = `
+    <div style="font-size:11px; color:var(--text-2); margin-bottom:10px;">
+      O que você cadastrar aqui aparece no <b>Calendário</b> de todo mundo, com cor própria.
+      Use a planilha-modelo para subir o ano inteiro de uma vez e evitar erro de digitação.
+    </div>
+    <div style="display:grid; grid-template-columns:1.1fr 2fr; gap:8px;">
+      <div class="field" style="margin-bottom:8px;"><label>Data</label><input type="date" id="cfgFerData"></div>
+      <div class="field" style="margin-bottom:8px;"><label>Nome do feriado</label><input type="text" id="cfgFerNome" placeholder="Ex.: Confraternização Universal"></div>
+    </div>
+    <div class="field" style="margin-bottom:8px;"><label>Tipo</label>
+      <select id="cfgFerTipo">
+        <option value="nacional">Nacional</option>
+        <option value="estadual">Estadual</option>
+        <option value="municipal">Municipal</option>
+        <option value="facultativo">Ponto facultativo</option>
+      </select>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+      <button class="btn btn-primary btn-sm" style="flex:1 1 140px;" onclick="salvarFeriado()">Adicionar feriado</button>
+      <button class="btn btn-ghost btn-sm" style="flex:1 1 140px;" onclick="baixarModeloFeriados()">⬇️ Baixar planilha-modelo</button>
+      <button class="btn btn-ghost btn-sm" style="flex:1 1 140px;" onclick="document.getElementById('cfgFerArquivo').click()">⬆️ Importar planilha</button>
+      <input type="file" id="cfgFerArquivo" accept=".xlsx,.xls" style="display:none" onchange="importarFeriadosPlanilha(this)">
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; margin:12px 0 6px;">
+      <button class="btn btn-ghost btn-sm" style="flex:0 0 auto;" onclick="cfgFeriadoMudarAno(-1)">‹</button>
+      <div style="font-family:'Barlow Condensed'; font-weight:800; font-size:18px;">${cfgFeriadoAno}</div>
+      <button class="btn btn-ghost btn-sm" style="flex:0 0 auto;" onclick="cfgFeriadoMudarAno(1)">›</button>
+      <div style="font-size:11px; color:var(--text-2); margin-left:auto;">${doAno.length} feriado(s)</div>
+    </div>
+    ${doAno.length ? doAno.map(f=>`
+      <div class="fer-linha">
+        <div class="fl-data">${fmtDataPtBr(String(f.data||f.id).slice(0,10))}</div>
+        <div class="fl-nome">${escHtml(f.nome||'Feriado')}</div>
+        <div class="fl-tipo">${escHtml(f.tipo||'nacional')}</div>
+        <button class="btn btn-ghost btn-sm" style="flex:0 0 auto; padding:4px 10px;"
+                onclick="excluirFeriado('${esc1(String(f.data||f.id).slice(0,10))}')">excluir</button>
+      </div>`).join('') : `<div class="rank-empty">Nenhum feriado cadastrado em ${cfgFeriadoAno}.</div>`}
+  `;
+}
+window.renderConfigFeriados = renderConfigFeriados;
+
+function cfgFeriadoMudarAno(n){ cfgFeriadoAno += n; renderConfigFeriados(); }
+window.cfgFeriadoMudarAno = cfgFeriadoMudarAno;
+
+async function salvarFeriado(){
+  if(!session || session.role!=='admin'){ toast('Apenas administradores.', 'err'); return; }
+  const data = (document.getElementById('cfgFerData')||{}).value || '';
+  const nome = ((document.getElementById('cfgFerNome')||{}).value || '').trim();
+  const tipo = (document.getElementById('cfgFerTipo')||{}).value || 'nacional';
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(data)){ toast('Escolha a data do feriado.', 'err'); return; }
+  if(!nome){ toast('Dê um nome ao feriado.', 'err'); return; }
+  try{
+    await setDoc(doc(db,'feriados', data), { data, nome, tipo, atualizadoEm: serverTimestamp() }, {merge:true});
+    _cacheInvalidar('feriados');
+    await carregarFeriados(true);
+    cfgFeriadoAno = parseInt(data.slice(0,4),10);
+    const n = document.getElementById('cfgFerNome'); if(n) n.value = '';
+    toast('Feriado salvo.', 'ok');
+    renderConfigFeriados();
+  }catch(e){
+    console.error(e);
+    toast('Erro ao salvar feriado: ' + mensagemErroFirestore(e, 'feriados'), 'err');
+  }
+}
+window.salvarFeriado = salvarFeriado;
+
+async function excluirFeriado(data){
+  if(!session || session.role!=='admin'){ toast('Apenas administradores.', 'err'); return; }
+  const f = feriadoDe(data);
+  if(!confirm(`Excluir o feriado de ${fmtDataPtBr(data)}${f && f.nome ? ' ('+f.nome+')' : ''}?`)) return;
+  try{
+    await deleteDoc(doc(db,'feriados', data));
+    _cacheInvalidar('feriados');
+    await carregarFeriados(true);
+    toast('Feriado excluído.', 'ok');
+    renderConfigFeriados();
+  }catch(e){
+    console.error(e);
+    toast('Erro ao excluir: ' + mensagemErroFirestore(e, 'feriados'), 'err');
+  }
+}
+window.excluirFeriado = excluirFeriado;
+
+// A planilha-modelo existe para o arquivo chegar no formato certo: uma data
+// por linha, no formato AAAA-MM-DD, com nome e tipo ao lado.
+function baixarModeloFeriados(){
+  if(typeof XLSX === 'undefined' || !XLSX.utils){ toast('A biblioteca de planilha não carregou.', 'err'); return; }
+  const ano = cfgFeriadoAno;
+  const aoa = [
+    ['DATA','NOME','TIPO'],
+    [`${ano}-01-01`,'Confraternização Universal','nacional'],
+    [`${ano}-04-21`,'Tiradentes','nacional'],
+    [`${ano}-05-01`,'Dia do Trabalho','nacional'],
+    [`${ano}-09-07`,'Independência do Brasil','nacional'],
+    [`${ano}-10-12`,'Nossa Senhora Aparecida','nacional'],
+    [`${ano}-11-02`,'Finados','nacional'],
+    [`${ano}-11-15`,'Proclamação da República','nacional'],
+    [`${ano}-12-25`,'Natal','nacional']
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{wch:14},{wch:42},{wch:14}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'FERIADOS');
+  XLSX.writeFile(wb, `MODELO_FERIADOS_${ano}.xlsx`);
+  toast('Modelo baixado. Mantenha as três colunas e a data em AAAA-MM-DD.', 'ok');
+}
+window.baixarModeloFeriados = baixarModeloFeriados;
+
+// Aceita a data como texto (AAAA-MM-DD ou DD/MM/AAAA) e como número de série
+// do Excel — que é o formato em que o Excel guarda data de verdade.
+function _dataDaPlanilha(v){
+  if(v === null || v === undefined || v === '') return '';
+  if(typeof v === 'number' && isFinite(v)){
+    const base = new Date(Date.UTC(1899, 11, 30));
+    base.setUTCDate(base.getUTCDate() + Math.round(v));
+    return base.toISOString().slice(0,10);
+  }
+  const t = String(v).trim();
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);
+  if(m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m = /^(\d{1,2})[\/\.](\d{1,2})[\/\.](\d{4})$/.exec(t);
+  if(m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  return '';
+}
+window._dataDaPlanilha = _dataDaPlanilha;
+
+async function importarFeriadosPlanilha(input){
+  if(!session || session.role!=='admin'){ toast('Apenas administradores.', 'err'); return; }
+  const arq = input && input.files && input.files[0];
+  if(!arq) return;
+  input.value = '';
+  if(typeof XLSX === 'undefined' || !XLSX.read){ toast('A biblioteca de planilha não carregou.', 'err'); return; }
+  try{
+    const buf = await arq.arrayBuffer();
+    const wb = XLSX.read(buf, { type:'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const linhas = XLSX.utils.sheet_to_json(ws, { defval:'' });
+    const bons = [], ruins = [];
+    linhas.forEach((l, i)=>{
+      const chaves = {};
+      Object.keys(l).forEach(k => { chaves[String(k).trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')] = l[k]; });
+      const data = _dataDaPlanilha(chaves['DATA']);
+      const nome = String(chaves['NOME'] || '').trim();
+      const tipo = String(chaves['TIPO'] || 'nacional').trim().toLowerCase() || 'nacional';
+      if(!data){ ruins.push(`linha ${i+2}: data inválida ("${chaves['DATA']}")`); return; }
+      if(!nome){ ruins.push(`linha ${i+2}: sem nome`); return; }
+      bons.push({ data, nome, tipo });
+    });
+    if(!bons.length){
+      toast('Nenhuma linha válida. Use a planilha-modelo.', 'err');
+      if(ruins.length) console.warn('Feriados recusados:', ruins);
+      return;
+    }
+    const aviso = ruins.length ? `\n\n${ruins.length} linha(s) serão ignoradas (veja o console).` : '';
+    if(!confirm(`Importar ${bons.length} feriado(s)?${aviso}\n\nDatas já cadastradas são substituídas.`)) return;
+    for(let i=0; i<bons.length; i+=400){
+      const lote = writeBatch(db);
+      bons.slice(i, i+400).forEach(f => {
+        lote.set(doc(db,'feriados', f.data), { ...f, atualizadoEm: serverTimestamp() }, {merge:true});
+      });
+      await lote.commit();
+    }
+    _cacheInvalidar('feriados');
+    await carregarFeriados(true);
+    toast(`${bons.length} feriado(s) importados.${ruins.length ? ' ' + ruins.length + ' ignorados.' : ''}`, 'ok');
+    renderConfigFeriados();
+  }catch(e){
+    console.error(e);
+    toast('Erro ao importar: ' + (e && e.message ? e.message : e), 'err');
+  }
+}
+window.importarFeriadosPlanilha = importarFeriadosPlanilha;
 
 // ================= HUB =================
 function renderHub(){
@@ -4374,8 +5397,17 @@ function renderHub(){
     cards.push({ic:'🧮', label:'Planilha de Edição', sub:'Editar o efetivo em massa', screen:'planilha', accent:'accent-purple'});
   }
 
+  // O calendário é de TODO MUNDO: escala e feriado interessam a quem está na
+  // operação, não só a quem administra.
+  cards.push({ic:'🗓️', label:'Calendário', sub:'Escalas · feriados · fins de semana', screen:'calendario', accent:'accent-purple'});
+
   if(cards.length === 0){
     cards.push({ic:'🔒', label:'Acesso Restrito', sub:'Aguardando atribuição de função', screen:'hub', accent:'accent-cyan'});
+  }
+
+  // O líder é avisado aqui, uma vez por abertura: é a primeira tela que ele vê.
+  if(session.role === 'lider'){
+    setTimeout(()=>{ verificarChamadasEsquecidas().catch(e=>console.warn('aviso de chamada:', e)); }, 1200);
   }
 
   const grid = document.getElementById('hubGrid');
@@ -4842,7 +5874,7 @@ window.removerDaEquipeExterno = removerDaEquipeExterno;
 async function removerDaEquipe(matricula){
   if(!confirm('Remover este colaborador da sua equipe?')) return;
   try{
-    await updateDoc(doc(db,'colaboradores',matricula), { atualizadoEm: serverTimestamp(), equipe:null, liderMatricula:null, alocacaoTipo:null });
+    await updateDoc(doc(db,'colaboradores',matricula), { atualizadoEm: serverTimestamp(), equipe:null, equipeNorm:null, liderMatricula:null, alocacaoTipo:null });
     toast('Colaborador removido da equipe.', 'ok');
   } catch(e){ console.error(e); toast('Erro ao remover.', 'err'); }
 }
@@ -5314,7 +6346,7 @@ async function salvarStatus(status){
     }
 
     const equipeDoRegistro = c.equipe || session.equipe || '';
-    await setDoc(doc(db,'chamadas',docId), {
+    const r = await gravarComFila('chamadas', docId, {
       data, matricula: String(c.matricula), nome:c.nome, funcao:c.funcao||'',
       status, hora: fmtHora(new Date()), metodo:'manual',
       equipe: equipeDoRegistro,
@@ -5328,12 +6360,15 @@ async function salvarStatus(status){
       motivoJustificativa: (status === 'falta_justificada') ? obs : null,
       liderMatricula: liderMat, registradoPor: session.matricula,
       timestamp: serverTimestamp()
-    }, {merge:true});
+    }, 'chamada');
+    if(!r.ok){ toast('Erro ao salvar registro: ' + mensagemErroFirestore(r.erro, 'chamadas'), 'err'); return; }
     
     // O mapa daquele mês acabou de ficar velho: da próxima vez que for aberto,
     // lê de novo em vez de mostrar o que estava guardado.
     try{ if(typeof mfInvalidarMes === 'function') mfInvalidarMes(data); }catch(_e){}
-    toast('Registro atualizado com sucesso.', 'ok');
+    toast(r.fila
+      ? 'Sem confirmacao do servidor. O registro ficou guardado no aparelho e sera enviado sozinho.'
+      : 'Registro atualizado com sucesso.', r.fila ? 'err' : 'ok');
     fecharModalStatus();
   } catch(e){ console.error(e); toast('Erro ao salvar registro.', 'err'); }
 }
@@ -6304,7 +7339,8 @@ async function aprovarSolicitacaoMaoObra(id, idsJson){
     // "Remanejado" e "Saída de equipe" aprovados incorporam o colaborador de forma permanente.
     const alocacaoFinal = (s.tipoAlocacao === 'remanejado' || s.tipoAlocacao === 'saida_equipe')
       ? 'permanente' : s.tipoAlocacao;
-    const updAprov = camposMovimentacao(s.equipeDestino);
+    const colabAlvo = colaboradoresCache.find(x => String(x.matricula) === String(s.colaboradorMatricula));
+    const updAprov = camposMovimentacao(s.equipeDestino, colabAlvo);
     updAprov.alocacaoTipo = alocacaoFinal;
     await updateDoc(doc(db,'colaboradores',String(s.colaboradorMatricula)), carimbar(updAprov));
     // Histórico auditável.
@@ -6404,19 +7440,63 @@ async function rejeitarConta(mat){
 }
 window.rejeitarConta = rejeitarConta;
 
+// ===================================================================
+// DASHBOARD
+// -------------------------------------------------------------------
+// Antes o painel era fixo em HOJE: dois listeners presos a hojeISO(), sem
+// nenhum lugar para pedir o dia anterior. Agora existe uma DATA DE
+// REFERÊNCIA — as setas andam dia a dia, o campo aceita qualquer data e
+// "hoje" volta ao presente. Tudo abaixo (cards, rankings, lista de nomes)
+// passou a ler essa data em vez de perguntar as horas.
+let dashData = null;
+function dashDataRef(){ return dashData || hojeISO(); }
+window.dashDataRef = dashDataRef;
+
+function dashMudarData(valor){
+  const novo = String(valor||'').slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(novo)) return;
+  dashData = novo;
+  renderDashboard();
+}
+window.dashMudarData = dashMudarData;
+
+function dashAndarDia(n){
+  const base = dashDataRef();
+  dashMudarData(somarDiasISO(base, n));
+}
+window.dashAndarDia = dashAndarDia;
+
+function dashVoltarParaHoje(){ dashData = null; renderDashboard(); }
+window.dashVoltarParaHoje = dashVoltarParaHoje;
+
 async function renderDashboard(){
   const body = document.getElementById('dashboardBody');
-  const hoje = hojeISO();
+  const hoje = dashDataRef();
+  const ehHoje = (hoje === hojeISO());
+  const dataLonga = fmtDataLonga(new Date(hoje + 'T00:00:00'));
+  const rotuloDia = ehHoje ? 'hoje' : fmtDataPtBr(hoje);
+  const futuro = hoje > hojeISO();
 
   // Skeleton inicial
   body.innerHTML = `
-    <div class="dash-hero">
-      <div class="hero-date">${fmtDataLonga(new Date())}</div>
-      <div class="hero-total" id="dashEfetivo">—</div>
-      <div class="hero-label">Efetivo Real Cadastrado</div>
+    <div class="dash-barra">
+      <button class="db-nav" title="Dia anterior" onclick="dashAndarDia(-1)">‹</button>
+      <input type="date" id="dashDataInput" value="${hoje}" max="${hojeISO()}" onchange="dashMudarData(this.value)">
+      <button class="db-nav" title="Dia seguinte" onclick="dashAndarDia(1)">›</button>
+      <span class="db-sel">${ehHoje ? 'Hoje' : dataLonga}</span>
+      ${ehHoje ? '' : `<button class="btn btn-ghost btn-sm db-hoje" onclick="dashVoltarParaHoje()">voltar para hoje</button>`}
+      ${futuro ? `<div class="db-aviso">Data no futuro: ainda não há chamada lançada para este dia.</div>` : ''}
     </div>
 
-    <div class="section-title">Chamada de Hoje</div>
+    <div class="section-title">Chamada · ${rotuloDia}</div>
+    <div class="dash-cabeca">
+    <div class="dash-hero">
+      <div class="hero-date">${dataLonga}</div>
+      <div class="hero-total" id="dashEfetivo">—</div>
+      <div class="hero-label">Efetivo Real Cadastrado</div>
+      <div class="hero-extra" id="dashHeroExtra">—</div>
+    </div>
+
     <div class="dash-grid">
       <div class="dash-card dc-green" style="cursor:pointer;" onclick="toggleDashLista('presente')">
         <div class="dc-ic">✅</div>
@@ -6434,7 +7514,7 @@ async function renderDashboard(){
         <div class="dc-ic">📄</div>
         <div class="dc-num" id="dashAtestados">0</div>
         <div class="dc-label">Atestados</div>
-        <div class="dc-sub">Afastados hoje</div>
+        <div class="dc-sub">Afastados em ${rotuloDia}</div>
       </div>
       <div class="dash-card dc-cyan" style="cursor:pointer;" onclick="toggleDashLista('pendente')">
         <div class="dc-ic">⏳</div>
@@ -6455,9 +7535,10 @@ async function renderDashboard(){
         <div class="dc-sub">Justificadas p/ cliente</div>
       </div>
     </div>
-    <div id="dashListaNomes" style="display:none; margin-top:-4px; margin-bottom:8px; background:var(--bg-2); border:1px solid var(--line); border-radius:12px; padding:12px;"></div>
+    </div>
+    <div id="dashListaNomes" style="display:none; margin-top:10px; margin-bottom:8px; background:var(--bg-2); border:1px solid var(--line); border-radius:12px; padding:12px;"></div>
 
-    <div class="section-title">Operacional</div>
+    <div class="section-title">Operacional · ${rotuloDia}</div>
     <div class="dash-grid">
       <div class="dash-card dc-purple">
         <div class="dc-ic">🔄</div>
@@ -6469,40 +7550,44 @@ async function renderDashboard(){
         <div class="dc-ic">🥪</div>
         <div class="dc-num" id="dashLanches">0</div>
         <div class="dc-label">Lanches solicitados</div>
-        <div class="dc-sub">Pedidos de hoje</div>
+        <div class="dc-sub">Pedidos de ${rotuloDia}</div>
       </div>
     </div>
 
-    <div class="rank-card">
-      <h3>🥪 Rank de Lanches por Equipe · Hoje</h3>
-      <div id="rankLanches"><div class="rank-empty">Carregando…</div></div>
-    </div>
+    <div class="section-title">Por equipe · ${rotuloDia}</div>
+    <div class="dash-colunas">
+      <div class="rank-card">
+        <h3>⏳ Equipes que ainda não concluíram a chamada</h3>
+        <div id="rankPendentesEquipe"><div class="rank-empty">Carregando…</div></div>
+      </div>
 
-    <div class="rank-card">
-      <h3>⏳ Equipes que ainda não concluíram a chamada · Hoje</h3>
-      <div id="rankPendentesEquipe"><div class="rank-empty">Carregando…</div></div>
-    </div>
+      <div class="rank-card">
+        <h3>⚠️ Faltas + atestados por equipe</h3>
+        <div id="rankFaltas"><div class="rank-empty">Carregando…</div></div>
+      </div>
 
-    <div class="rank-card">
-      <h3>🟦 Equipes sem obrigação de chamada / em folga · Hoje</h3>
-      <div style="font-size:11px; color:var(--text-2); margin:-6px 0 8px;">Gestão, estrutura, turnos ou equipes liberadas. Não contam como pendência.</div>
-      <div id="rankSemObrigacao"><div class="rank-empty">Carregando…</div></div>
-    </div>
+      <div class="rank-card">
+        <h3>🟦 Equipes sem obrigação de chamada / em folga</h3>
+        <div style="font-size:11px; color:var(--text-2); margin:-6px 0 8px;">Gestão, estrutura, turnos ou equipes liberadas. Não contam como pendência.</div>
+        <div id="rankSemObrigacao"><div class="rank-empty">Carregando…</div></div>
+      </div>
 
-    <div class="rank-card">
-      <h3>⚠️ Rank de Faltas + Atestados por Equipe · Hoje</h3>
-      <div id="rankFaltas"><div class="rank-empty">Carregando…</div></div>
+      <div class="rank-card">
+        <h3>🥪 Rank de lanches por equipe</h3>
+        <div id="rankLanches"><div class="rank-empty">Carregando…</div></div>
+      </div>
     </div>
   `;
 
-  // Listener das chamadas de hoje (reutiliza adminChamadasDiaCache se disponível)
+  // Listeners seguem a DATA DE REFERÊNCIA, não o relógio.
   if(unsub.dashChamadas) unsub.dashChamadas();
   unsub.dashChamadas = onSnapshot(
     query(collection(db,'chamadas'), where('data','==',hoje)),
     (snap)=>{
       const regs = snap.docs.map(d=>d.data());
       atualizarCardsDashboard(regs);
-    }
+    },
+    (e)=>{ console.error('Chamadas da data indisponíveis:', e); }
   );
 
   // Listener dos lanches de hoje
@@ -6518,7 +7603,7 @@ async function renderDashboard(){
 
 function atualizarCardsDashboard(regs){
   dashRegsHoje = regs;
-  const dataRef = (typeof hojeISO==='function') ? hojeISO() : new Date().toISOString().slice(0,10);
+  const dataRef = dashDataRef();
   // "Total que precisa de chamada hoje": exclui equipes sem obrigatoriedade, demitidos
   // e quem já está com ausência justificada (férias/afastado) — esses não são pendência.
   const contaChamada = c => c.equipe && c.equipe.trim()!=='' && equipeFazChamada(c.equipe) && !equipeEmFolgaNaData(c.equipe, dataRef) && statusPermiteChamada(c) && !estaJustificadoNaData(c, dataRef);
@@ -6530,6 +7615,15 @@ function atualizarCardsDashboard(regs){
   const faltasFte = regs.filter(r=>r.status==='falta_fte').length;
   const faltasJust = regs.filter(r=>r.status==='falta_justificada').length;
   const pendentes = Math.max(total - presentes - faltas - atestados - faltasFte - faltasJust, 0);
+  const extra = document.getElementById('dashHeroExtra');
+  if(extra){
+    const emFerias = colaboradoresCache.filter(c => statusPermiteChamada(c) && estaEmFeriasNaData(c, dataRef)).length;
+    const inativos = colaboradoresCache.filter(c => ehInativo(c)).length;
+    const semChamada = Math.max(efetivoTotal - total, 0);
+    extra.innerHTML = `<b>${total}</b> precisam de chamada nesta data`
+      + `<br><b>${semChamada}</b> fora da chamada (férias, folga de escala, equipe sem obrigação)`
+      + `<br><b>${emFerias}</b> de férias · <b>${inativos}</b> inativos no cadastro`;
+  }
   const remanejados = colaboradoresCache.filter(c=>c.alocacaoTipo && c.alocacaoTipo!=='permanente').length;
 
   const setTxt = (id,v)=>{ const el=document.getElementById(id); if(el) el.textContent = v; };
@@ -6561,7 +7655,7 @@ function atualizarCardsDashboard(regs){
   const boxF = document.getElementById('rankFaltas');
   if(boxF){
     if(!rankF.length){
-      boxF.innerHTML = `<div class="rank-empty">Nenhuma falta ou atestado hoje. ✓</div>`;
+      boxF.innerHTML = `<div class="rank-empty">Nenhuma falta ou atestado em ${fmtDataPtBr(dataRef)}. ✓</div>`;
     } else {
       boxF.innerHTML = rankF.map((r,i)=>{
         const posClass = i===0?'p1':i===1?'p2':i===2?'p3':'';
@@ -6597,7 +7691,7 @@ function atualizarCardsDashboard(regs){
   const boxP = document.getElementById('rankPendentesEquipe');
   if(boxP){
     if(!pendEquipes.length){
-      boxP.innerHTML = `<div class="rank-empty">Todas as equipes concluíram a chamada. ✓</div>`;
+      boxP.innerHTML = `<div class="rank-empty">Todas as equipes concluíram a chamada de ${fmtDataPtBr(dataRef)}. ✓</div>`;
     } else {
       boxP.innerHTML = pendEquipes.map(e=>{
         const faltam = e.total - e.feitos;
@@ -6624,7 +7718,7 @@ function atualizarCardsDashboard(regs){
       .map(eq => ({nome: eq.nome, motivo: 'Folga/Liberalidade' + (eq.folgaJustificativa ? ' · '+eq.folgaJustificativa : ''), membros: membrosDe(eq.nome)}));
     const todas = semObrig.concat(folgas).sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
     if(!todas.length){
-      boxSO.innerHTML = `<div class="rank-empty">Nenhuma equipe dispensada hoje.</div>`;
+      boxSO.innerHTML = `<div class="rank-empty">Nenhuma equipe dispensada em ${fmtDataPtBr(dataRef)}.</div>`;
     } else {
       boxSO.innerHTML = todas.map(e=>`<div class="rank-row">
         <div class="rank-name" style="color:var(--text-2);">${e.nome}</div>
@@ -6656,7 +7750,7 @@ function renderDashListaNomes(tipo){
   let itens = [], titulo = '';
   if(tipo==='pendente'){
     titulo = 'Pendentes (sem chamada)';
-    const dataRef = (typeof hojeISO==='function') ? hojeISO() : new Date().toISOString().slice(0,10);
+    const dataRef = dashDataRef();
     const registrados = new Set(dashRegsHoje.map(r=>String(r.matricula)));
     itens = colaboradoresCache
       .filter(c=>c.equipe && c.equipe.trim()!=='' && equipeFazChamada(c.equipe) && !equipeEmFolgaNaData(c.equipe, dataRef) && statusPermiteChamada(c) && !estaJustificadoNaData(c, dataRef) && !registrados.has(String(c.matricula)))
@@ -6674,7 +7768,7 @@ function renderDashListaNomes(tipo){
         <div><div style="font-size:12.5px; color:var(--text-1);">${it.nome}</div><div style="font-size:10.5px; color:var(--text-2);">${it.grupo||''}</div></div>
         <div style="font-size:11px; color:var(--text-2); text-align:right; align-self:center;">${it.equipe}</div>
       </div>`).join('')
-    : `<div class="rank-empty">Ninguém nesta categoria hoje.</div>`;
+    : `<div class="rank-empty">Ninguém nesta categoria em ${fmtDataPtBr(dashDataRef())}.</div>`;
   box.innerHTML = `<div style="font-size:12px; font-weight:700; color:var(--text-1); margin-bottom:8px; text-transform:uppercase; letter-spacing:.04em;">${titulo} (${itens.length})</div>${linhas}`;
   box.style.display = 'block';
 }
@@ -6695,7 +7789,7 @@ function atualizarLanchesDashboard(pedidos){
   const box = document.getElementById('rankLanches');
   if(box){
     if(!rank.length){
-      box.innerHTML = `<div class="rank-empty">Nenhum lanche solicitado hoje.</div>`;
+      box.innerHTML = `<div class="rank-empty">Nenhum lanche solicitado em ${fmtDataPtBr(dashDataRef())}.</div>`;
     } else {
       box.innerHTML = rank.map((r,i)=>{
         const posClass = i===0?'p1':i===1?'p2':i===2?'p3':'';
@@ -6709,6 +7803,53 @@ function atualizarLanchesDashboard(pedidos){
   }
 }
 
+// ===================================================================
+// PREPARAR A BASE PARA LEITURA ECONÔMICA
+// -------------------------------------------------------------------
+// Grava `equipeNorm` em todo o cadastro, de uma vez. Depois disso, cada
+// abertura do app por um líder passa a custar uma dezena de leituras em vez
+// de trezentas. É uma gravação por colaborador, feita UMA vez — daí em
+// diante o app mantém o campo sozinho, em toda gravação.
+async function prepararBaseLeituraEconomica(){
+  if(!session || session.role!=='admin'){ toast('Apenas administradores.', 'err'); return; }
+  let alvo = [];
+  try{
+    const snap = await getDocs(collection(db,'colaboradores'));
+    alvo = snap.docs.map(d=>({ id:d.id, ...(d.data()||{}) }));
+  }catch(e){ toast('Não consegui ler o cadastro: ' + mensagemErroFirestore(e,'colaboradores'), 'err'); return; }
+
+  const faltando = alvo.filter(c => {
+    const esperado = c.equipe ? normEquipe(c.equipe) : null;
+    return String(c.equipeNorm || '') !== String(esperado || '');
+  });
+  if(!faltando.length){
+    marcarBasePreparada(true);
+    toast('A base já está preparada. Nada a gravar.', 'ok');
+    return;
+  }
+  if(!confirm(`Preparar ${faltando.length} cadastro(s) para a leitura econômica?\n\n`
+    + `Isso grava um campo técnico (equipeNorm) em cada um. Nenhum dado do cadastro muda.\n`
+    + `Depois disso, cada abertura do app por um líder passa a custar dezenas de leituras em vez de centenas.`)) return;
+
+  try{
+    for(let i=0; i<faltando.length; i+=400){
+      const lote = writeBatch(db);
+      faltando.slice(i, i+400).forEach(c => {
+        lote.set(doc(db,'colaboradores', String(c.id)),
+          { equipeNorm: c.equipe ? normEquipe(c.equipe) : null, atualizadoEm: serverTimestamp() }, {merge:true});
+      });
+      await lote.commit();
+    }
+    marcarBasePreparada(true);
+    toast(`${faltando.length} cadastro(s) preparados. A leitura do líder ficou econômica.`, 'ok');
+    await recarregarBase();
+  }catch(e){
+    console.error(e);
+    toast('Erro ao preparar a base: ' + mensagemErroFirestore(e,'colaboradores'), 'err');
+  }
+}
+window.prepararBaseLeituraEconomica = prepararBaseLeituraEconomica;
+
 function renderConfig(){
   document.getElementById('cfgNome').textContent = session.nome;
   document.getElementById('cfgMatricula').textContent = session.matricula;
@@ -6717,6 +7858,10 @@ function renderConfig(){
   const isAdmin = session.role === 'admin';
   document.getElementById('cfgAdminTitle').style.display = isAdmin ? 'block' : 'none';
   document.getElementById('cfgAdminBtns').style.display = isAdmin ? 'block' : 'none';
+  ['cfgFeriadosTitle','cfgFeriadosBox','cfgCotaTitle','cfgCotaBox'].forEach(id=>{
+    const el = document.getElementById(id); if(el) el.style.display = isAdmin ? 'block' : 'none';
+  });
+  if(isAdmin && typeof renderConfigFeriados==='function') renderConfigFeriados();
 }
 
 // ===================================================================
@@ -7445,6 +8590,75 @@ function equipeEmFolgaNaData(nomeEquipe, dataISO){
 }
 window.equipeEmFolgaNaData = equipeEmFolgaNaData;
 
+// ===================================================================
+// CONTRATO x CENTRO DE CUSTO — não são a mesma coisa
+// -------------------------------------------------------------------
+// CONTRATO é onde a pessoa está LOTADA: é o que entra no histograma, é a
+// resposta para "em qual frente ela trabalha". É um atributo DELA.
+//
+// CENTRO DE CUSTO é QUEM PAGA o salário dela. É um atributo da EQUIPE —
+// a equipe está sempre amarrada a um centro de custo, e quem entra nela
+// passa a ser pago por ele.
+//
+// Os dois podem divergir, e isso é legítimo: uma pessoa pode ser paga pelo
+// 2071 e estar lotada no contrato 2012. O que NÃO pode é o sistema tratar os
+// dois como sinônimos — era o que acontecia até aqui, com o campo `cc`
+// guardando o nome do contrato e `codContrato` guardando o número do centro
+// de custo, sem ninguém dizer isso em lugar nenhum.
+//
+// Compatibilidade: `cc` e `codContrato` continuam sendo gravados com os
+// mesmos valores de antes, para nenhuma tela antiga quebrar. O que muda é
+// que a VERDADE passa a ser lida por estas três funções.
+// ===================================================================
+
+// Onde a pessoa está lotada. Dela, não da equipe.
+function contratoDaPessoa(c){
+  if(!c) return '';
+  return String(c.contrato || c.cc || '').trim();
+}
+window.contratoDaPessoa = contratoDaPessoa;
+
+// A pessoa tem centro de custo PRÓPRIO, definido à mão? Quando tem, mover a
+// pessoa de equipe não mexe mais no CC dela: quem paga continua quem pagava.
+// É o caso de quem trabalha numa equipe mas é pago por outro centro.
+function temCCManual(c){ return !!(c && c.ccManual === true && String(c.centroCusto||c.codContrato||'').trim()); }
+window.temCCManual = temCCManual;
+
+// Centro de custo da EQUIPE. É a amarração fixa: equipe -> quem paga.
+function centroCustoDaEquipe(nomeEquipe){
+  if(!nomeEquipe) return '';
+  const alvo = normEquipe(nomeEquipe);
+  const eq = (equipesCache||[]).find(e => normEquipe(e.nome) === alvo);
+  if(!eq) return '';
+  const direto = String(eq.centroCusto || eq.codContrato || '').trim();
+  if(direto) return direto;
+  // Equipe sem CC gravado: cai no padrão do contrato dela, que é o que o
+  // cadastro de contratos declara.
+  return (typeof ccPadraoDoContrato === 'function')
+    ? String(ccPadraoDoContrato(eq.contrato || eq.cc || '') || '').trim() : '';
+}
+window.centroCustoDaEquipe = centroCustoDaEquipe;
+
+// Quem paga esta pessoa. O que estiver gravado nela manda; faltando, vale o
+// da equipe — porque é a equipe que carrega a amarração.
+function centroCustoDe(c){
+  if(!c) return '';
+  const proprio = String(c.centroCusto || c.codContrato || '').trim();
+  if(proprio) return proprio;
+  return centroCustoDaEquipe(c.equipe || '');
+}
+window.centroCustoDe = centroCustoDe;
+
+// A pessoa está sendo paga por um centro de custo diferente do da equipe dela?
+// Não é erro — é informação. O diagnóstico lista para conferência.
+function ccDivergeDaEquipe(c){
+  if(!c || !String(c.equipe||'').trim()) return false;
+  const daEquipe = centroCustoDaEquipe(c.equipe);
+  const dele = String(c.centroCusto || c.codContrato || '').trim();
+  return !!(daEquipe && dele && daEquipe !== dele);
+}
+window.ccDivergeDaEquipe = ccDivergeDaEquipe;
+
 // Correlação por equipe: retorna contrato/CC/responsável/gestor/posição da equipe.
 // Usado ao mover um colaborador — esses campos passam a ser os da equipe destino.
 // Regra de CC inicial por contrato (fallback quando a equipe não tem CC salvo):
@@ -7658,15 +8872,31 @@ window.dadosDaEquipe = dadosDaEquipe;
 // Todo campo ligado à equipe é ESCRITO, mesmo quando o valor apurado é vazio:
 // se ficasse de fora, o dado da equipe antiga permaneceria no colaborador —
 // foi exatamente isso que fazia a atuação antiga reaparecer na árvore.
-function camposMovimentacao(nomeEquipe){
+// Campos que a pessoa recebe ao entrar numa equipe.
+//
+// O CENTRO DE CUSTO vem da equipe, sempre: é a amarração fixa, quem entra na
+// equipe passa a ser pago por ela.
+//
+// O CONTRATO não. Ele é a lotação da pessoa e pode, legitimamente, ser
+// diferente do contrato da equipe — alguém pago pelo 2071 e lotado no 2012.
+// Por isso ele só é preenchido pela equipe quando a pessoa AINDA NÃO TEM um.
+// Para trocar o contrato de alguém, use a planilha ou o cadastro: é decisão
+// de lotação, não efeito colateral de um remanejamento.
+//
+// `colabAtual` é opcional e serve justamente para essa checagem. Sem ele, a
+// função se comporta como antes para quem não tem contrato.
+function camposMovimentacao(nomeEquipe, colabAtual){
   const d = dadosDaEquipe(nomeEquipe) || {};
-  return {
+  const ccEquipe = String(d.centroCusto || d.codContrato || '').trim()
+                || centroCustoDaEquipe(nomeEquipe);
+  const manual = temCCManual(colabAtual);
+  const campos = {
     equipe: nomeEquipe,
+    // `equipeNorm` acompanha a equipe: e o campo que permite ao lider ler so
+    // a equipe dele em vez da base inteira.
+    equipeNorm: normEquipe(nomeEquipe),
     rastreabilidade: nomeEquipe,
     atuacao: nomeEquipe,          // espelha a equipe — ver comentário em dadosDaEquipe
-    contrato: d.contrato || '',
-    cc: d.contrato || '',
-    codContrato: d.codContrato || '',
     responsavel: d.responsavel || '',
     gestor: d.gestor || '',
     posTernium: d.posTernium || '',
@@ -7674,6 +8904,13 @@ function camposMovimentacao(nomeEquipe){
     alocacaoTipo: 'permanente',
     alocadoEm: serverTimestamp()
   };
+  // Quem paga: por regra vem da equipe. Mas quem tem centro de custo definido
+  // à mão (ccManual) mantém o dele — mover de equipe não muda quem paga.
+  if(!manual){ campos.centroCusto = ccEquipe || ''; campos.codContrato = ccEquipe || ''; }
+  // Lotação: só preenche quando falta. Nunca sobrescreve a que já existe.
+  const jaTem = colabAtual ? contratoDaPessoa(colabAtual) : '';
+  if(!jaTem && d.contrato){ campos.contrato = d.contrato; campos.cc = d.contrato; }
+  return campos;
 }
 window.camposMovimentacao = camposMovimentacao;
 
@@ -7723,7 +8960,7 @@ async function moverColaboradorParaEquipe(matricula, equipeDestino, opcoes){
 
   try{
     // Usa o nome EXATO cadastrado na equipe (evita divergência por acento/caixa).
-    const upd = camposMovimentacao(eq.nome);
+    const upd = camposMovimentacao(eq.nome, c);
     if(normStatus(c.status)==='ADMITIDO'){ upd.status='ATIVO'; upd.dataStatus=hojeISOLocal(); }
     await updateDoc(doc(db,'colaboradores', mat), carimbar(upd));
 
@@ -7808,7 +9045,7 @@ async function salvarColaboradorFirebase(dados, matriculaAntiga){
   // Usa exatamente a mesma regra das demais telas (camposMovimentacao), para a
   // edição pelo formulário não produzir um resultado diferente do arrastar.
   if(equipeNova && equipeMudou){
-    const corr = camposMovimentacao(equipeNova);
+    const corr = camposMovimentacao(equipeNova, antigo);
     Object.keys(corr).forEach(k => { reg[k] = corr[k]; });
     // O formulário pode ter trazido valores digitados à mão; eles prevalecem
     // sobre a correlação automática apenas quando foram realmente preenchidos.
@@ -7818,6 +9055,27 @@ async function salvarColaboradorFirebase(dados, matriculaAntiga){
     if(reg.contrato) reg.cc = reg.contrato;
     // Novato (ADMITIDO) ganha equipe -> vira ATIVO.
     if(normStatus(reg.status)==='ADMITIDO'){ reg.status='ATIVO'; reg.dataStatus=hojeISOLocal(); }
+  }
+
+  // ---- CENTRO DE CUSTO DIGITADO À MÃO ----
+  // O CC da pessoa pode divergir do da equipe de propósito (trabalha numa
+  // equipe, é pago por outro centro). Quando o formulário traz um CC
+  // diferente do da equipe, ele é marcado como manual e passa a sobreviver
+  // às movimentações. Apagar o campo devolve a pessoa à regra da equipe.
+  if(Object.prototype.hasOwnProperty.call(dados, 'codContrato')){
+    const ccDigitado = String(dados.codContrato || '').trim();
+    if(ccDigitado){
+      reg.codContrato = ccDigitado;
+      reg.centroCusto = ccDigitado;
+      const ccDaEquipe = (typeof centroCustoDaEquipe==='function') ? String(centroCustoDaEquipe(reg.equipe||'')||'').trim() : '';
+      reg.ccManual = !!(ccDaEquipe && ccDigitado !== ccDaEquipe);
+    } else {
+      // Em branco = volta a seguir a equipe.
+      const ccDaEquipe = (typeof centroCustoDaEquipe==='function') ? String(centroCustoDaEquipe(reg.equipe||'')||'').trim() : '';
+      reg.codContrato = ccDaEquipe;
+      reg.centroCusto = ccDaEquipe;
+      reg.ccManual = false;
+    }
   }
 
   // funcao acompanha classificacao (telas de chamada usam `funcao`).
@@ -8253,7 +9511,18 @@ window.migrarStatusInicial = migrarStatusInicial;
 // preenchiam `atualizadoEm`, e por isso não havia como responder "quando este
 // cadastro mudou pela última vez". Toda gravação em colaboradores e equipes
 // passa por aqui.
-const carimbar = d => Object.assign({}, d || {}, { atualizadoEm: serverTimestamp() });
+// `equipeNorm` é a MESMA normalização usada em memória (normEquipe), gravada
+// no documento. Sem ela não existe consulta no Firestore capaz de trazer "a
+// equipe deste líder": o where() do Firestore compara texto exato e a base
+// tem acento, caixa e espaço variados. Com ela, o líder lê ~10 documentos em
+// vez dos 300 e poucos da coleção inteira.
+const carimbar = d => {
+  const saida = Object.assign({}, d || {}, { atualizadoEm: serverTimestamp() });
+  if(Object.prototype.hasOwnProperty.call(saida, 'equipe')){
+    saida.equipeNorm = saida.equipe ? normEquipe(saida.equipe) : null;
+  }
+  return saida;
+};
 window.carimbar = carimbar;
 
 function normStatus(s){ return String(s||'').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
@@ -8429,7 +9698,7 @@ async function moverSelecionadosClique(){
     mats.forEach(m=>{
       const c = colaboradoresCache.find(x=>String(x.matricula)===String(m)) || {};
       // Correlação automática: puxa contrato/CC/responsável/gestor/posição da equipe destino.
-      const upd = camposMovimentacao(destino);
+      const upd = camposMovimentacao(destino, c);
       // Novato (ADMITIDO) atribuído a uma equipe passa a ATIVO.
       if(normStatus(c.status)==='ADMITIDO'){ upd.status='ATIVO'; upd.dataStatus=hoje; }
       batch.update(doc(db,'colaboradores', String(m)), carimbar(upd));
@@ -8572,7 +9841,7 @@ async function onDragEnd(ev){
     if(!confirm(`Mover ${colab.nome} para ${equipeDestino}?`)) return;
     try{
       // Correlação automática: contrato/CC/responsável/gestor/posição da equipe destino.
-      const updA = camposMovimentacao(equipeDestino);
+      const updA = camposMovimentacao(equipeDestino, colab);
       if(normStatus(colab.status)==='ADMITIDO'){ updA.status='ATIVO'; updA.dataStatus=hojeISOLocal(); }
       await updateDoc(doc(db,'colaboradores', String(s.matricula)), carimbar(updA));
       // Histórico auditável.
@@ -10903,7 +12172,7 @@ function renderCtrlArvore(){
   Object.keys(porCC).sort().forEach(cc=>{
     const totalCC = Object.values(porCC[cc]).reduce((s,eqs)=>s+eqs.reduce((a,e)=>a+totalComFilhas(e.nome),0),0);
     html += `<div style="margin-bottom:14px; border:1px solid var(--line); border-radius:12px; overflow:hidden;">
-      <div style="background:var(--bg-3); padding:10px 12px; display:flex; justify-content:space-between; align-items:center;">
+      <div class="cc-drop" data-cc="${escAttr(cc)}" style="background:var(--bg-3); padding:10px 12px; display:flex; justify-content:space-between; align-items:center;">
         <div style="font-weight:700; color:var(--cyan);">💰 Centro de Custo ${cc}</div>
         <div style="font-size:11px; color:var(--text-2);">${totalCC} pessoas</div>
       </div>
@@ -10912,7 +12181,7 @@ function renderCtrlArvore(){
       const eqs = porCC[cc][contrato].slice().sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
       const totC = eqs.reduce((a,e)=>a+totalComFilhas(e.nome),0);
       html += `<div style="margin-bottom:10px;">
-        <div style="font-weight:600; margin-bottom:6px;">📑 ${contrato} <span class="ctr-cont">· ${totC} pessoas</span></div>
+        <div class="ct-drop" data-contrato="${escAttr(contrato)}" style="font-weight:600; margin-bottom:6px; padding:5px 8px; border-radius:7px; border:1px dashed transparent;">📑 ${contrato} <span class="ctr-cont">· ${totC} pessoas</span><span class="ct-dica"> — solte uma equipe aqui para movê-la</span></div>
         <div style="display:flex; flex-wrap:wrap; gap:6px;">`;
       eqs.forEach(e=>{
         const filhas = filhasDaEquipe(e.nome);
@@ -10929,6 +12198,7 @@ function renderCtrlArvore(){
             ? `${filhas.length} equipe(s) dentro · ${tot} pessoa${tot!==1?'s':''}`
             : `${q} pessoa${q!==1?'s':''}${e.responsavel?' · '+e.responsavel:''}`}</div>
           ${e.posTernium?`<div class="eqd-pos">Pos. ${e.posTernium}</div>`:''}
+          <div class="eq-mover" title="Mover de contrato" onclick="event.stopPropagation(); abrirMoverEquipe('${esc1(e.nome)}')">⇄</div>
         </div>`;
       });
       html += `</div></div>`;
@@ -10945,6 +12215,22 @@ window.renderCtrlArvore = renderCtrlArvore;
 let _equipeArrastada = null;
 
 function ativarArrastarEquipes(){
+  // Faixas de CONTRATO e de CENTRO DE CUSTO também recebem equipes.
+  document.querySelectorAll('#ctrlArvoreBox .ct-drop, #ctrlArvoreBox .cc-drop').forEach(zona=>{
+    zona.addEventListener('dragover', ev=>{ if(!_equipeArrastada) return; ev.preventDefault(); zona.classList.add('eq-hover'); });
+    zona.addEventListener('dragleave', ()=> zona.classList.remove('eq-hover'));
+    zona.addEventListener('drop', async ev=>{
+      ev.preventDefault(); ev.stopPropagation();
+      zona.classList.remove('eq-hover');
+      const origem = _equipeArrastada || (ev.dataTransfer ? ev.dataTransfer.getData('text/plain') : '');
+      _equipeArrastada = null;
+      if(!origem) return;
+      const ct = zona.getAttribute('data-contrato');
+      if(ct) return void moverEquipeParaContrato(origem, ct);
+      const cc = zona.getAttribute('data-cc');
+      if(cc) return void moverEquipeParaCC(origem, cc);
+    });
+  });
   document.querySelectorAll('#ctrlArvoreBox .eq-arrastavel').forEach(el=>{
     el.addEventListener('dragstart', ev=>{
       _equipeArrastada = el.getAttribute('data-equipe');
@@ -10973,6 +12259,120 @@ function ativarArrastarEquipes(){
     });
   });
 }
+
+// ===================================================================
+// MOVER UMA EQUIPE DE CONTRATO (e/ou de centro de custo)
+// -------------------------------------------------------------------
+// A árvore do Módulo de Controle é Centro de Custo -> Contrato -> Equipe.
+// Arrastar uma equipe para cima de OUTRA EQUIPE continua definindo hierarquia
+// (equipe pai). Arrastar para a FAIXA DO CONTRATO move a equipe para aquele
+// contrato; para a faixa do CENTRO DE CUSTO, troca quem paga.
+//
+// Arrastar não existe no celular, então toda equipe também tem o botão "⇄",
+// que abre a mesma ação por lista.
+//
+// A LOTAÇÃO das pessoas é perguntada: contrato é atributo da pessoa (ela pode
+// estar numa equipe e lotada em outro contrato), então mover a equipe não
+// decide isso sozinho.
+async function moverEquipeParaContrato(nomeEquipe, contratoDestino){
+  if(!session || session.role!=='admin'){ toast('Apenas administradores movem equipes entre contratos.', 'err'); return false; }
+  const eq = (equipesCache||[]).find(e=>normEquipe(e.nome)===normEquipe(nomeEquipe));
+  if(!eq){ toast('Equipe não encontrada.', 'err'); return false; }
+  const destino = String(contratoDestino||'').trim();
+  if(!destino){ toast('Contrato de destino inválido.', 'err'); return false; }
+  if(normEquipe(eq.contrato||eq.cc) === normEquipe(destino)){ toast('A equipe já está nesse contrato.', 'err'); return false; }
+
+  const pessoas = (colaboradoresCache||[]).filter(c=>normEquipe(c.equipe)===normEquipe(nomeEquipe));
+  const ccDestino = String(ccPadraoDoContrato(destino) || '').trim();
+  if(!confirm(`Mover a equipe "${eq.nome}" do contrato "${eq.contrato||eq.cc||'—'}" para "${destino}"?`
+    + (ccDestino ? `\n\nO centro de custo da equipe passa a ser ${ccDestino}.` : ''))) return false;
+  const levarLotacao = pessoas.length
+    ? confirm(`Levar junto a LOTAÇÃO das ${pessoas.length} pessoa(s) da equipe?\n\n`
+      + `OK  = as ${pessoas.length} pessoas passam a ser lotadas em "${destino}".\n`
+      + `Cancelar = só a equipe muda de contrato; a lotação de cada pessoa fica como está.`)
+    : false;
+
+  try{
+    const campos = { contrato: destino, cc: destino, atualizadoEm: serverTimestamp() };
+    if(ccDestino){ campos.codContrato = ccDestino; campos.centroCusto = ccDestino; }
+    await setDoc(doc(db,'equipes', eq.nome), campos, {merge:true});
+
+    for(const c of pessoas){
+      const upd = { atualizadoEm: serverTimestamp() };
+      if(levarLotacao){ upd.contrato = destino; upd.cc = destino; }
+      if(ccDestino && !temCCManual(c)){ upd.codContrato = ccDestino; upd.centroCusto = ccDestino; }
+      if(Object.keys(upd).length > 1){
+        try{ await updateDoc(doc(db,'colaboradores', String(c.matricula)), upd); }catch(_){}
+      }
+    }
+    toast(`"${eq.nome}" agora é do contrato ${destino}.`, 'ok');
+    await recarregar('equipes','colaboradores');
+    renderCtrlArvore();
+    if(typeof renderCtrlContratos==='function') renderCtrlContratos();
+    atualizarDatalistsControle();
+    return true;
+  }catch(e){
+    console.error(e);
+    toast('Erro ao mover a equipe: ' + mensagemErroFirestore(e, 'equipes'), 'err');
+    return false;
+  }
+}
+window.moverEquipeParaContrato = moverEquipeParaContrato;
+
+async function moverEquipeParaCC(nomeEquipe, ccDestino){
+  if(!session || session.role!=='admin'){ toast('Apenas administradores alteram o centro de custo.', 'err'); return false; }
+  const eq = (equipesCache||[]).find(e=>normEquipe(e.nome)===normEquipe(nomeEquipe));
+  if(!eq){ toast('Equipe não encontrada.', 'err'); return false; }
+  const cc = String(ccDestino||'').trim();
+  if(!cc || cc === '(sem CC)'){ toast('Centro de custo de destino inválido.', 'err'); return false; }
+  if(String(eq.codContrato||eq.centroCusto||'').trim() === cc){ toast('A equipe já é paga por esse centro de custo.', 'err'); return false; }
+  const pessoas = (colaboradoresCache||[]).filter(c=>normEquipe(c.equipe)===normEquipe(nomeEquipe) && !temCCManual(c));
+  if(!confirm(`Passar a equipe "${eq.nome}" para o centro de custo ${cc}?\n\n`
+    + `${pessoas.length} pessoa(s) acompanham. Quem tem centro de custo definido à mão não é alterado.`)) return false;
+  try{
+    await setDoc(doc(db,'equipes', eq.nome), { codContrato: cc, centroCusto: cc, atualizadoEm: serverTimestamp() }, {merge:true});
+    for(const c of pessoas){
+      try{ await updateDoc(doc(db,'colaboradores', String(c.matricula)), { codContrato: cc, centroCusto: cc, atualizadoEm: serverTimestamp() }); }catch(_){}
+    }
+    toast(`"${eq.nome}" agora é paga pelo CC ${cc}.`, 'ok');
+    await recarregar('equipes','colaboradores');
+    renderCtrlArvore();
+    atualizarDatalistsControle();
+    return true;
+  }catch(e){
+    console.error(e);
+    toast('Erro ao trocar o centro de custo: ' + mensagemErroFirestore(e, 'equipes'), 'err');
+    return false;
+  }
+}
+window.moverEquipeParaCC = moverEquipeParaCC;
+
+// Botão "⇄" de cada equipe: funciona no celular, onde arrastar não existe.
+function abrirMoverEquipe(nomeEquipe){
+  const eq = (equipesCache||[]).find(e=>normEquipe(e.nome)===normEquipe(nomeEquipe));
+  if(!eq) return;
+  const contratos = [...new Set([
+    ...(contratosCache||[]).map(c=>c.nome),
+    ...(equipesCache||[]).map(e=>e.contrato||e.cc)
+  ].filter(Boolean))].sort();
+  const atual = eq.contrato || eq.cc || '—';
+  const lista = contratos.map((n,i)=>`${i+1}. ${n}`).join('\n');
+  const resp = prompt(`Mover "${eq.nome}" para qual contrato?\n\nHoje: ${atual}\n\n${lista}\n\n`
+    + `Digite o número ou o nome do contrato:`, '');
+  if(resp === null) return;
+  const txt = String(resp).trim();
+  if(!txt) return;
+  let destino = '';
+  if(/^\d+$/.test(txt)){
+    const i = parseInt(txt,10) - 1;
+    if(i < 0 || i >= contratos.length){ toast('Número fora da lista.', 'err'); return; }
+    destino = contratos[i];
+  } else {
+    destino = contratos.find(n=>normEquipe(n)===normEquipe(txt)) || txt;
+  }
+  moverEquipeParaContrato(eq.nome, destino);
+}
+window.abrirMoverEquipe = abrirMoverEquipe;
 
 // Define (ou remove, passando pai vazio) a equipe pai. Bloqueia ciclos.
 async function definirEquipePai(nomeFilha, nomePai){
@@ -11127,7 +12527,7 @@ async function renomearEquipeCascata(nomeAntigo, nomeNovo, dadosEquipe){
     // 3) colaboradores
     for(const c of antigos){
       try{
-        await updateDoc(doc(db,'colaboradores', String(c.matricula)), { atualizadoEm: serverTimestamp(), equipe: nomeNovo, rastreabilidade: nomeNovo });
+        await updateDoc(doc(db,'colaboradores', String(c.matricula)), { atualizadoEm: serverTimestamp(), equipe: nomeNovo, equipeNorm: normEquipe(nomeNovo), rastreabilidade: nomeNovo });
       }catch(e){ console.warn('Colaborador não migrado:', c.matricula, e && e.message); }
     }
     // 4) equipes filhas que apontavam para o nome antigo
@@ -11199,23 +12599,110 @@ async function salvarEquipeRapida(){
 window.salvarEquipeRapida = salvarEquipeRapida;
 
 // ---------- CONTRATOS ----------
+// ===================================================================
+// CONTRATO: RENOMEAR EM CASCATA
+// -------------------------------------------------------------------
+// Antes, trocar o nome no formulário criava um contrato NOVO e deixava o
+// antigo com todas as equipes dentro — era por isso que renomear "2071" para
+// "PRESERVAÇÃO" não juntava nada. Agora o nome velho é levado junto: as
+// equipes passam para o nome novo, as pessoas cuja LOTAÇÃO era o contrato
+// antigo também, e o documento antigo é apagado no fim.
+//
+// O centro de custo segue regra própria: ele desce para as equipes do
+// contrato (é delas) e, daí, para quem não tem CC definido à mão.
+async function renomearContratoCascata(antigo, novo, dados){
+  const alvo = normEquipe(antigo);
+  const eqsDoContrato = (equipesCache||[]).filter(e => normEquipe(e.contrato || e.cc) === alvo);
+  const pessoasDoContrato = (colaboradoresCache||[]).filter(c => normEquipe(contratoDaPessoa(c)) === alvo);
+
+  // 1) documento do contrato com o nome novo
+  await setDoc(doc(db,'contratos', novo), { ...dados, nome: novo, atualizadoEm: serverTimestamp() }, {merge:true});
+
+  if(normEquipe(antigo) !== normEquipe(novo) || antigo !== novo){
+    // 2) equipes
+    for(const e of eqsDoContrato){
+      try{
+        await setDoc(doc(db,'equipes', e.nome), { contrato: novo, cc: novo, atualizadoEm: serverTimestamp() }, {merge:true});
+      }catch(err){ console.warn('[central] equipe não migrada:', e.nome, err && err.message); }
+    }
+    // 3) lotação das pessoas
+    for(const c of pessoasDoContrato){
+      try{
+        await updateDoc(doc(db,'colaboradores', String(c.matricula)), { contrato: novo, cc: novo, atualizadoEm: serverTimestamp() });
+      }catch(err){ console.warn('[central] lotação não migrada:', c.matricula, err && err.message); }
+    }
+    // 4) o documento antigo sai de cena
+    try{ await deleteDoc(doc(db,'contratos', antigo)); }catch(_){}
+  }
+  return { equipes: eqsDoContrato.length, pessoas: pessoasDoContrato.length };
+}
+window.renomearContratoCascata = renomearContratoCascata;
+
+// Desce o centro de custo do contrato para as equipes dele (e, por elas, para
+// quem não tem CC próprio definido à mão).
+async function aplicarCCDoContrato(nomeContrato, cc){
+  if(!cc) return 0;
+  const alvo = normEquipe(nomeContrato);
+  const eqs = (equipesCache||[]).filter(e => normEquipe(e.contrato || e.cc) === alvo
+                                         && String(e.codContrato || e.centroCusto || '').trim() !== cc);
+  let n = 0;
+  for(const e of eqs){
+    try{
+      await setDoc(doc(db,'equipes', e.nome), { codContrato: cc, centroCusto: cc, atualizadoEm: serverTimestamp() }, {merge:true});
+      n++;
+      for(const c of (colaboradoresCache||[]).filter(p => normEquipe(p.equipe) === normEquipe(e.nome) && !temCCManual(p))){
+        try{ await updateDoc(doc(db,'colaboradores', String(c.matricula)), { codContrato: cc, centroCusto: cc, atualizadoEm: serverTimestamp() }); }catch(_){}
+      }
+    }catch(err){ console.warn('[central] CC não aplicado em', e.nome, err && err.message); }
+  }
+  return n;
+}
+window.aplicarCCDoContrato = aplicarCCDoContrato;
+
+let contratoEditando = null;
+
 async function salvarContrato(){
   const nome = (document.getElementById('ctrlContratoNome').value||'').trim();
   const cc   = (document.getElementById('ctrlContratoCC').value||'').trim();
   const pos  = (document.getElementById('ctrlContratoPos').value||'').trim();
   const po   = (document.getElementById('ctrlContratoPO').value||'').trim();
   if(!nome){ toast('Informe o nome do contrato.', 'err'); return; }
+
+  const renomeando = !!(contratoEditando && contratoEditando !== nome);
+  if(renomeando){
+    if(!session || session.role!=='admin'){ toast('Apenas administradores renomeiam contratos.', 'err'); return; }
+    const jaExiste = (contratosCache||[]).some(c => normEquipe(c.nome)===normEquipe(nome) && c.nome!==contratoEditando);
+    if(jaExiste){ toast('Já existe outro contrato com esse nome.', 'err'); return; }
+    const nEq = (equipesCache||[]).filter(e=>normEquipe(e.contrato||e.cc)===normEquipe(contratoEditando)).length;
+    const nPe = (colaboradoresCache||[]).filter(c=>normEquipe(contratoDaPessoa(c))===normEquipe(contratoEditando)).length;
+    if(!confirm(`Renomear o contrato "${contratoEditando}" para "${nome}"?\n\n`
+      + `${nEq} equipe(s) e a lotação de ${nPe} pessoa(s) passam para o nome novo.\n`
+      + `O contrato antigo deixa de existir.`)) return;
+  }
+
   // Posição Ternium e PO são OPCIONAIS: o contrato pode nascer sem eles.
   try{
-    await setDoc(doc(db,'contratos', nome), {
+    const dados = {
       nome,
       ccPadrao: cc,
       centroCusto: cc,          // o nº do contrato É o centro de custo
       posTernium: pos,
-      po: po,
-      atualizadoEm: serverTimestamp()
-    }, {merge:true});
-    toast('Contrato salvo.', 'ok');
+      po: po
+    };
+    if(renomeando){
+      const r = await renomearContratoCascata(contratoEditando, nome, dados);
+      if(cc) await aplicarCCDoContrato(nome, cc);
+      toast(`Contrato renomeado. ${r.equipes} equipe(s) e ${r.pessoas} lotação(ões) atualizadas.`, 'ok');
+      await recarregar('equipes','colaboradores');
+    } else {
+      await setDoc(doc(db,'contratos', nome), { ...dados, atualizadoEm: serverTimestamp() }, {merge:true});
+      if(cc){
+        const n = await aplicarCCDoContrato(nome, cc);
+        if(n) await recarregar('equipes','colaboradores');
+      }
+      toast('Contrato salvo.', 'ok');
+    }
+    contratoEditando = null;
     limparFormContrato();
     const ct = await getDocs(collection(db,'contratos')); contratosCache = ct.docs.map(d=>({id:d.id, ...d.data()})); _contratosLidos = true;
     renderCtrlContratos(); atualizarDatalistsControle();
@@ -11226,11 +12713,18 @@ window.salvarContrato = salvarContrato;
 function limparFormContrato(){
   ['ctrlContratoNome','ctrlContratoCC','ctrlContratoPos','ctrlContratoPO']
     .forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  contratoEditando = null;
+  const dica = document.getElementById('ctrlContratoDica');
+  if(dica){ dica.style.display = 'none'; dica.innerHTML = ''; }
 }
 window.limparFormContrato = limparFormContrato;
 
+function cancelarEdicaoContrato(){ limparFormContrato(); toast('Edição cancelada.', 'ok'); }
+window.cancelarEdicaoContrato = cancelarEdicaoContrato;
+
 // Toca no contrato -> carrega no formulário para completar/alterar CC, Posição Ternium e PO.
 function editarContrato(nome){
+  contratoEditando = nome;           // é o que permite renomear em vez de duplicar
   const c = contratosCache.find(x=>x.nome===nome) || {};
   const eqRef = equipesCache.find(e=>normEquipe(e.contrato)===normEquipe(nome)) || {};
   const set = (id,v)=>{ const el=document.getElementById(id); if(el) el.value = v||''; };
@@ -11238,6 +12732,13 @@ function editarContrato(nome){
   set('ctrlContratoCC', c.ccPadrao || c.centroCusto || eqRef.codContrato || (typeof ccPadraoDoContrato==='function'?ccPadraoDoContrato(nome):''));
   set('ctrlContratoPos', c.posTernium || eqRef.posTernium || '');
   set('ctrlContratoPO', c.po || '');
+  const dica = document.getElementById('ctrlContratoDica');
+  if(dica){
+    dica.style.display = 'block';
+    dica.innerHTML = `Editando <b>${escHtml(nome)}</b>. Trocar o nome aqui <b>renomeia o contrato</b>: `
+      + `as equipes e a lotação das pessoas vão junto. `
+      + `<a href="#" onclick="cancelarEdicaoContrato();return false;" style="color:var(--cyan);">cancelar</a>`;
+  }
   try{ document.getElementById('ctrlContratoNome').scrollIntoView({behavior:'smooth', block:'center'}); }catch(_){}
   toast('Contrato carregado para edição.', 'ok');
 }
@@ -11769,7 +13270,7 @@ async function removerDaEquipePeloControle(matricula){
   if(!confirm(`Remover ${c.nome} de "${equipePainelAtual}"?\n\nEle fica SEM equipe e passa a aparecer em "Mão de obra" para ser realocado. O cadastro dele não é apagado.`)) return;
   try{
     await updateDoc(doc(db,'colaboradores', String(matricula)), { atualizadoEm: serverTimestamp(),
-      equipe: null, rastreabilidade: '', liderMatricula: null, alocacaoTipo: null
+      equipe: null, equipeNorm: null, rastreabilidade: '', liderMatricula: null, alocacaoTipo: null
     });
     await registrarLogMovimentacao({
       colaboradorMatricula: String(matricula), colaboradorNome: c.nome||'',
@@ -12666,10 +14167,13 @@ function diagnosticoEquipes(){
     // Inativo não pertence mais a equipe nenhuma: equipe que só tem demitido,
     // INSS ou transferido apontando para ela está vazia de verdade e PODE ser
     // apagada — era isso que travava a limpeza antes.
+    //
+    // ESTAR EM ESCALA NÃO IMPEDE MAIS: equipe sem ninguém dentro é equipe que
+    // não existe na prática, e uma escala apontando para o vazio é justamente
+    // o lixo que se quer limpar. A exclusão remove a equipe da escala junto.
     const impedimentos = [];
     if(ativos.length) impedimentos.push(`${ativos.length} cadastro(s) ativo(s) ainda apontam para ela`);
     if(filhas.length)    impedimentos.push(`${filhas.length} equipe(s) filha(s)`);
-    if(emEscala.length)  impedimentos.push(`está em escala (${emEscala.join(', ')})`);
 
     // Achados que não impedem a exclusão, mas o gestor precisa saber.
     const avisos = [];
@@ -12731,6 +14235,34 @@ function atualizarBarraRevisao(){
   }
 }
 
+// Tira uma ou mais equipes de todas as escalas em que aparecem. Usada antes
+// de excluir equipes vazias — e segura de chamar quando não há nada a tirar.
+async function removerEquipesDasEscalas(nomes){
+  const alvo = new Set((nomes||[]).map(normEquipe).filter(Boolean));
+  if(!alvo.size) return 0;
+  let mexidas = 0;
+  for(const esc of (escalasCache||[])){
+    const letras = Array.isArray(esc.letras) ? esc.letras : [];
+    let mudou = false;
+    const novas = letras.map(l=>{
+      const eqs = (l.equipes||[]).filter(n=>{
+        if(alvo.has(normEquipe(n))){ mudou = true; return false; }
+        return true;
+      });
+      return { ...l, equipes: eqs };
+    });
+    if(mudou){
+      try{
+        await setDoc(doc(db,'escalas', esc.nome), { letras: novas, atualizadoEm: serverTimestamp() }, {merge:true});
+        mexidas++;
+      }catch(e){ console.warn('[central] escala não atualizada:', esc.nome, e && e.message); }
+    }
+  }
+  if(mexidas) await recarregarEscalas();
+  return mexidas;
+}
+window.removerEquipesDasEscalas = removerEquipesDasEscalas;
+
 async function excluirEquipesSelecionadas(){
   const nomes = [...revisaoSelecionadas];
   if(!nomes.length) return;
@@ -12750,11 +14282,14 @@ async function excluirEquipesSelecionadas(){
     renderRevisaoEquipes();
     return;
   }
-  const listaTxt = aptas.map(l => '• ' + l.nome).join('\n');
+  const listaTxt = aptas.map(l => '• ' + l.nome + (l.emEscala.length ? '  (sai da escala: ' + l.emEscala.join(', ') + ')' : '')).join('\n');
   const extra = recusadas.length ? `\n\n${recusadas.length} equipe(s) foram ignoradas porque deixaram de estar vazias.` : '';
   if(!confirm(`Excluir ${aptas.length} equipe(s) vazia(s)?\n\n${listaTxt}${extra}\n\nO histórico de chamadas e o registro da exclusão são mantidos.`)) return;
 
   try{
+    // Primeiro tira a equipe das escalas: um turno apontando para equipe que
+    // não existe mais é exatamente o entulho que a limpeza quer evitar.
+    await removerEquipesDasEscalas(aptas.map(l=>l.nome));
     // O log fica FORA do lote: se a regra do Firestore recusar o log, a
     // exclusão em si não pode falhar junto.
     for(const l of aptas){
@@ -12820,7 +14355,8 @@ function renderRevisaoEquipes(recarregar){
         ? `<span class="rev-tag vazia">PODE APAGAR</span>`
         : `<span class="rev-tag bloq">BLOQUEADA</span>`;
       const motivo = l.podeExcluir
-        ? 'Nenhum cadastro aponta para esta equipe.'
+        ? ('Nenhum cadastro aponta para esta equipe.'
+           + (l.emEscala.length ? ` A escala (${l.emEscala.join(', ')}) é limpa junto.` : ''))
         : l.impedimentos.join(' · ');
       const avisos = l.avisos.length ? `<br>${l.avisos.map(a=>`<span class="rev-tag aviso">${escHtml(a)}</span>`).join('')}` : '';
       return `<label class="rev-linha ${l.podeExcluir?'':'bloqueada'}">
@@ -13860,7 +15396,10 @@ window.renderCalendarioEquipe = renderCalendarioEquipe;
 // "VEDACAO CALDEIRA", "Vedação Caldeira"). O aplicativo passou a aguentar isso,
 // mas convém alinhar a base — com uma grafia só, tudo fica mais rápido e os
 // relatórios param de dividir a mesma equipe em várias.
-const CAMPOS_DA_EQUIPE = ['equipe','atuacao','contrato','codContrato','responsavel','gestor','posTernium','rastreabilidade','liderMatricula'];
+// Atributos que a EQUIPE manda e que, portanto, valem conferir.
+// `contrato` saiu da lista de propósito: lotação é da pessoa e pode divergir
+// legitimamente da equipe. Entrou `centroCusto`, que é o que a equipe amarra.
+const CAMPOS_DA_EQUIPE = ['equipe','atuacao','centroCusto','codContrato','responsavel','gestor','posTernium','rastreabilidade','liderMatricula'];
 
 function divergenciasDeAtributos(){
   const achados = [];
@@ -13870,7 +15409,7 @@ function divergenciasDeAtributos(){
     if(c.alocacaoTipo && c.alocacaoTipo !== 'permanente') return; // temporário não é alterado
     const eq = equipesCache.find(e => normEquipe(e.nome) === normEquipe(eqNome));
     if(!eq) return;                                              // equipe não cadastrada: não inventa valor
-    const esperado = camposMovimentacao(eq.nome);
+    const esperado = camposMovimentacao(eq.nome, c);
     const difs = [];
     CAMPOS_DA_EQUIPE.forEach(campo => {
       const atual = String(c[campo] == null ? '' : c[campo]).trim();
@@ -13932,7 +15471,8 @@ async function sincronizarAtributosComEquipes(){
     if(box) box.innerHTML = `Corrigindo… ${Math.min(i+fatia.length, _divergenciasCache.length)}/${_divergenciasCache.length}`;
     const batch = writeBatch(db);
     fatia.forEach(d => {
-      const upd = camposMovimentacao(d.equipe);
+      const colabD = colaboradoresCache.find(x => String(x.matricula) === String(d.matricula));
+      const upd = camposMovimentacao(d.equipe, colabD);
       delete upd.alocadoEm;            // não é uma nova movimentação, é um reparo
       delete upd.alocacaoTipo;
       batch.update(doc(db,'colaboradores', d.matricula), carimbar(upd));
@@ -14250,8 +15790,15 @@ async function confirmarAlocacao(tipo){
       }
       const payload = { ...baseInfo, tipoAlocacao: 'remanejado', tipoLabel: 'Remanejado', status: 'pendente', criadoEm: serverTimestamp() };
       Object.keys(payload).forEach(k => { if(payload[k] === undefined) payload[k] = null; });
-      await addDoc(collection(db,'solicitacoes_movimentacao'), payload);
-      toast('Remanejamento enviado. Aguardando aprovação do gestor.', 'ok');
+      // ID definido aqui (e não pelo servidor) para o reenvio da fila cair
+      // sempre no MESMO documento — sem isso, uma retentativa viraria uma
+      // segunda solicitação para o mesmo colaborador.
+      const idSolic = idDeterministico('rem' + String(alocacaoAlvo.matricula||''));
+      const rS = await gravarComFila('solicitacoes_movimentacao', idSolic, payload, 'remanejamento');
+      if(!rS.ok){ toast('Erro ao enviar solicitação: ' + mensagemErroFirestore(rS.erro, 'solicitacoes_movimentacao'), 'err'); return; }
+      toast(rS.fila
+        ? 'Sem confirmação do servidor. O remanejamento ficou guardado no aparelho e será enviado sozinho.'
+        : 'Remanejamento enviado. Aguardando aprovação do gestor.', rS.fila ? 'err' : 'ok');
     } else {
       // PROVISÓRIO (Apoio / Hora extra): não altera a árvore, não precisa de aprovação.
       // Entra direto no time do líder para a chamada do dia.
@@ -14260,8 +15807,12 @@ async function confirmarAlocacao(tipo){
       const tipoLabel = tipoNorm==='hora_extra' ? 'Hora extra' : 'Apoio';
       const payload = { ...baseInfo, tipoAlocacao: tipoNorm, tipoLabel, data: hojeISO(), criadoEm: serverTimestamp() };
       Object.keys(payload).forEach(k => { if(payload[k] === undefined) payload[k] = null; });
-      await addDoc(collection(db,'movimentacoes_diarias'), payload);
-      toast(tipoLabel + ' adicionado ao time de hoje.', 'ok');
+      const idMov = idDeterministico('mov' + String(alocacaoAlvo.matricula||''));
+      const rM = await gravarComFila('movimentacoes_diarias', idMov, payload, tipoLabel);
+      if(!rM.ok){ toast('Erro ao enviar: ' + mensagemErroFirestore(rM.erro, 'movimentacoes_diarias'), 'err'); return; }
+      toast(rM.fila
+        ? 'Sem confirmação do servidor. O lançamento ficou guardado no aparelho e será enviado sozinho.'
+        : tipoLabel + ' adicionado ao time de hoje.', rM.fila ? 'err' : 'ok');
     }
     fecharModalAlocacao();
   } catch(e){
@@ -14450,7 +16001,11 @@ async function processarUploadEfetivo(file){
         dados.atuacao = '';
         dados.liderMatricula = null;
       }
-      põe('codContrato', codContrato);   // CENTRO DE CUSTO
+      // CENTRO DE CUSTO = quem paga. Gravado nos dois campos: `centroCusto`
+      // é o nome certo, `codContrato` fica por compatibilidade com as telas
+      // que já liam de lá.
+      põe('codContrato', codContrato);
+      põe('centroCusto', codContrato);
       põe('responsavel', responsavel);
       põe('gestor', gestor);
       põe('posTernium', posTernium);
@@ -14613,7 +16168,10 @@ const CC_COLOR = {
 let people = [];         // full dataset
 let expandedNodes = new Set(); // node keys expanded
 let selectedCC = null;   // CC to focus on (null = show all)
-let filters = { funcao: '', cc: '', kpi: '', classificacao: '', search: '' };
+// `cc` guarda o CONTRATO (lotação) — o nome do campo é herança e fica por
+// compatibilidade com o resto do módulo. `centro` é o centro de custo de
+// verdade, e `equipe` é a busca por nome de equipe.
+let filters = { funcao: '', cc: '', kpi: '', classificacao: '', search: '', equipe: '', centro: '' };
 let pendingImport = null;
 let editingMat = null;
 let prevValues = {};     // { "GRUPO||CC": number }
@@ -14669,11 +16227,18 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'
 function matchesFilters(p) {
   if (filters.funcao && p.grupo !== filters.funcao) return false;
   if (filters.cc && p.cc !== filters.cc) return false;
+  if (filters.centro && String(p.centroCusto || '') !== filters.centro) return false;
   if (filters.kpi && p.tipoKpi !== filters.kpi) return false;
   if (filters.classificacao && p.classificacao !== filters.classificacao) return false;
   if (filters.search) {
     const q = normalize(filters.search);
     if (!normalize(p.nome).includes(q) && !String(p.matricula).includes(q)) return false;
+  }
+  // Busca por equipe: pedaço do nome basta. Digitar "andaime" traz
+  // COLETOR - ANDAIME, GLOBAL - ANDAIME e PU - COLETOR - ANDAIME de uma vez.
+  if (filters.equipe) {
+    const q = normalize(filters.equipe);
+    if (!normalize(p.equipe || '').includes(q)) return false;
   }
   return true;
 }
@@ -14683,10 +16248,13 @@ function getVisible() { return people.filter(matchesFilters); }
 function populateFilters() {
   const funcoes = uniq(people.map(p => p.grupo).filter(Boolean)).sort();
   const ccs = uniq(people.map(p => p.cc).filter(Boolean)).sort();
+  const centros = uniq(people.map(p => p.centroCusto).filter(Boolean))
+    .sort((a,b)=>String(a).localeCompare(String(b), 'pt-BR', {numeric:true}));
   const kpis = uniq(people.map(p => p.tipoKpi).filter(Boolean)).sort();
   const clas = uniq(people.map(p => p.classificacao).filter(Boolean)).sort();
   fillSelect('fFuncao', funcoes, 'Todas');
   fillSelect('fCC', ccs, 'Todos');
+  fillSelect('fCentro', centros, 'Todos');
   fillSelect('fKpi', kpis, 'Todos');
   fillSelect('fClass', clas, 'Todas');
 }
@@ -14791,7 +16359,7 @@ function nodeKey(...parts) { return parts.join('||'); }
 /* Com a equipe recolhida por padrão, um resultado de busca ficaria escondido
    dentro do nó fechado. Quando há filtro ativo, a árvore abre sozinha. */
 function filtroDeArvoreAtivo() {
-  return !!(filters.search || filters.funcao || filters.kpi || filters.classificacao);
+  return !!(filters.search || filters.equipe || filters.centro || filters.funcao || filters.kpi || filters.classificacao);
 }
 
 function renderTree() {
@@ -14903,6 +16471,16 @@ function cabecalhoHierarquia(nomeEquipe) {
   </div>`;
 }
 
+// Mostra contrato e centro de custo quando eles divergem — é informação, não
+// erro, e quem olha a árvore precisa enxergar.
+function rotuloLotacaoPagamento(p){
+  const ct = String(p.contrato || p.cc || '').trim();
+  const cc = String(p.centroCusto || '').trim();
+  if(!cc) return ct;
+  if(!ct) return 'CC ' + cc;
+  return ct + ' · CC ' + cc;
+}
+
 function renderPersonChip(p, leaderMat, desig) {
   // Marca como líder quem foi designado para a equipe; sem designação, cai no cargo.
   const ehDesignado = !!(leaderMat && String(p.matricula) === String(leaderMat));
@@ -14910,7 +16488,7 @@ function renderPersonChip(p, leaderMat, desig) {
   const temp = ehDesignado && desig && desig.tipo === 'temporario';
   const papel = ehDesignado ? (temp ? 'LÍDER TEMP.' : 'LÍDER') : (p.grupo || '');
   return `
-    <div class="person ${isLeader ? 'leader' : ''} ${temp ? 'leader-temp' : ''}" draggable="true" data-mat="${esc(p.matricula)}" title="${esc(p.nome)}">
+    <div class="person ${isLeader ? 'leader' : ''} ${temp ? 'leader-temp' : ''}" draggable="true" data-mat="${esc(p.matricula)}" title="${esc(p.nome)} — ${esc(rotuloLotacaoPagamento(p))}">
       <span class="p-mat">${esc(p.matricula)}</span>
       <span class="p-name">${esc(p.nome)}</span>
       <span class="p-role">${esc(papel)}</span>
@@ -15094,11 +16672,11 @@ document.getElementById('ef_btnDeletePerson').addEventListener('click', async ()
 const PERSON_FIELDS = [
   { k: 'matricula', label: 'Matrícula', required: true },
   { k: 'nome', label: 'Nome', required: true, full: true },
-  { k: 'contrato', label: 'Contrato' },
+  { k: 'contrato', label: 'Contrato (lotação)' },
   { k: 'grupo', label: 'Grupo / Função' },
   { k: 'classificacao', label: 'Classificação' },
   { k: 'equipe', label: 'Equipe' },
-  { k: 'codContrato', label: 'Centro de Custo' },
+  { k: 'codContrato', label: 'Centro de custo (quem paga)' },
   { k: 'responsavel', label: 'Responsável' },
   { k: 'gestor', label: 'Gestor' },
   { k: 'posTernium', label: 'Posição Ternium' },
@@ -15362,13 +16940,23 @@ document.getElementById('ef_fSearch').addEventListener('input', (e) => {
   filters.search = e.target.value;
   render();
 });
+document.getElementById('ef_fEquipe').addEventListener('input', (e) => {
+  filters.equipe = e.target.value;
+  render();
+});
+document.getElementById('ef_fCentro').addEventListener('change', (e) => {
+  filters.centro = e.target.value;
+  render();
+});
 document.getElementById('ef_btnClearFilters').addEventListener('click', () => {
-  filters = { funcao: '', cc: '', kpi: '', classificacao: '', search: '' };
+  filters = { funcao: '', cc: '', kpi: '', classificacao: '', search: '', equipe: '', centro: '' };
   document.getElementById('ef_fFuncao').value = '';
   document.getElementById('ef_fCC').value = '';
+  document.getElementById('ef_fCentro').value = '';
   document.getElementById('ef_fKpi').value = '';
   document.getElementById('ef_fClass').value = '';
   document.getElementById('ef_fSearch').value = '';
+  document.getElementById('ef_fEquipe').value = '';
   selectedCC = null;
   render();
 });
